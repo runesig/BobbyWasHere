@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Bobby was here</title>
+<meta name="claude:search" content="A third-person 3D browser game. You play Bobby, a fluffy brown Field Spaniel, on his evening round of a Norwegian fjord-side neighbourhood in autumn: sniff out trails, mark lamp posts and trees, resist the charming lady dogs and fight off the Evil Cat before dinner. Five evenings with sun, rain, fog and snow, plus a free stroll. Starts in Norwegian (norsk), with English one click away. Dog simulator, family game, keyboard controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Knewave;src:url(fonts/knewave.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Grandstander;src:url(fonts/grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Overpass;src:url(fonts/overpass.woff2) format("woff2");font-weight:700 800;font-display:swap}
+:root{color-scheme:dark;--pee:#ffd42a;--fur:#2a150c;--milk:#fff3da;--collar:#1f6fb5;--love:#ff5f93}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--fur);color:var(--milk);font:500 17px/1.4 Grandstander,"Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible{outline:3px solid var(--pee);outline-offset:3px}
+.scr{position:fixed;inset:0;z-index:5;display:none}.scr.on{display:flex}
+kbd{text-shadow:none;font:800 15px/1 Grandstander,sans-serif;display:inline-block;min-width:30px;text-align:center;padding:8px 8px 6px;border-radius:7px;background:var(--milk);color:var(--fur);box-shadow:0 3px 0 #b99b6d}
+#load{background:var(--fur);align-items:center;justify-content:center;flex-direction:column;gap:18px;z-index:9;text-align:center;padding:20px}
+#load p{margin:0;font-size:20px}#bar{width:min(320px,70vw);height:16px;border-radius:9px;background:#50301f;overflow:hidden}#bar i{display:block;height:100%;width:4%;background:var(--pee);border-radius:9px;transition:width .25s}
+h1{font:400 clamp(64px,12.5vmin,132px)/.86 Knewave,Grandstander,cursive;color:var(--pee);margin:0;transform:rotate(-4deg);transform-origin:0 50%;text-shadow:0 5px 0 #a8650c,0 9px 26px rgba(30,10,0,.55)}
+h1 span{position:relative;display:inline-block}h1 span::after{content:"";position:absolute;left:var(--l,44%);top:78%;width:.075em;height:var(--h,.3em);border-radius:0 0 .05em .05em;background:var(--pee);animation:drip 4s infinite ease-in}h1 span::before{content:"";position:absolute;z-index:1;left:calc(var(--l,44%) - .028em);top:calc(78% + var(--h,.3em) - .07em);width:.13em;height:.15em;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--pee)}
+@keyframes drip{0%,60%{transform:none}80%{transform:scaleY(1.15)}100%{transform:none}}
+#title{flex-direction:column;justify-content:space-between;padding:clamp(20px,5vmin,56px);background:linear-gradient(90deg,rgba(42,21,12,.62),rgba(42,21,12,0) 58%)}
+#title .lead{max-width:24em;margin:26px 0 0;font-size:clamp(17px,2.5vmin,22px);font-weight:700;text-shadow:0 2px 8px rgba(20,8,0,.7)}
+.go{margin-top:22px;background:var(--pee);color:var(--fur);font-weight:900;font-size:22px;padding:15px 26px 11px;border-radius:14px;box-shadow:0 6px 0 #a8650c;transition:transform .08s,box-shadow .08s}.go:hover{transform:translateY(2px);box-shadow:0 4px 0 #a8650c}
+#lang{position:absolute;z-index:2;right:18px;top:18px;display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(42,21,12,.82)}#lang button{min-height:44px;padding:10px 16px 6px;border-radius:11px;font-weight:700}#lang button[aria-pressed=true]{background:var(--milk);color:var(--fur)}
+#days{display:flex;flex-wrap:wrap;gap:8px}#days button{background:rgba(42,21,12,.82);border-radius:12px;padding:11px 15px 8px;text-align:left;min-height:62px;font-weight:700}#days button small{display:block;font-size:14px;font-weight:500;opacity:.85}
+#days button.sel{background:var(--milk);color:var(--fur)}#days button:disabled{opacity:.5;cursor:default}
+.keys{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 14px;font-size:16px;text-shadow:0 1px 5px rgba(20,8,0,.8)}.keys span{white-space:nowrap}
+#card{align-items:center;justify-content:flex-start;padding:clamp(16px,6vmin,70px)}
+.sheet{background:var(--milk);color:var(--fur);border-radius:22px;padding:28px 30px 24px;width:min(430px,100%);box-shadow:0 18px 50px rgba(20,8,0,.45);max-height:94vh;overflow:auto}
+.sheet h2{font:400 46px/.95 Knewave,Grandstander,cursive;margin:0 0 12px;color:#7a3f1d}.sheet p{margin:0 0 12px;font-size:18px}.sheet .go{margin-top:8px}
+.paws{display:flex;gap:10px;margin:4px 0 14px}.paws svg{width:54px;fill:#dfcba6}.paws svg.y{fill:#7a3f1d}.sheet ul{list-style:none;margin:0 0 12px;padding:0;font-size:17px}.sheet li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:2px dotted #d9c49c}.sheet li b{font-weight:800;text-align:right}
+.two{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.txt{font-weight:800;text-decoration:underline;text-underline-offset:4px;min-height:44px;margin-top:8px}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .4s}#hud.on{opacity:1}
+#posts{position:absolute;left:18px;top:14px;display:flex;align-items:center;gap:3px;background:rgba(42,21,12,.72);border-radius:14px;padding:7px 12px 5px}#posts svg{width:26px;height:34px;fill:#8d7768}#posts svg.y{fill:var(--pee)}
+#clock{position:absolute;right:18px;top:14px;width:142px;background:rgba(42,21,12,.72);border-radius:14px;padding:8px 10px 6px;text-align:center;font-weight:700;font-size:15px}#clock svg{display:block;width:100%}
+#clock.late{background:#a82a1e}
+#tank{position:absolute;left:18px;bottom:18px;display:flex;align-items:flex-end;gap:10px;font-weight:700;font-size:15px;text-shadow:0 1px 4px #200}#tank svg{width:58px;filter:drop-shadow(0 3px 5px rgba(20,8,0,.5))}
+#love{position:absolute;left:50%;top:18px;width:min(300px,38vw);margin-left:max(-150px,-19vw);opacity:0;transition:opacity .25s;text-align:center;font-weight:800;text-shadow:0 1px 5px #400}#love div{height:16px;border-radius:9px;background:rgba(42,21,12,.72);overflow:hidden;border:3px solid var(--milk)}#love i{display:block;height:100%;background:var(--love);width:0}
+#cat{position:absolute;left:50%;top:78px;width:min(300px,38vw);margin-left:max(-150px,-19vw);opacity:0;transition:opacity .2s;text-align:center;font-weight:800;text-shadow:0 1px 5px #120}#cat div{height:16px;border-radius:9px;background:rgba(42,21,12,.72);overflow:hidden;border:3px solid var(--milk)}#cat i{display:block;height:100%;background:#b9d420;width:100%}
+#tip{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:17px;text-shadow:0 2px 6px rgba(20,8,0,.9);display:none}
+#ring{position:absolute;left:0;top:0;width:96px;height:96px;display:none}
+#mail{position:absolute;left:50%;bottom:26px;width:min(460px,calc(100% - 200px));transform:translate(-50%,30px);opacity:0;transition:.25s;background:var(--milk);color:var(--fur);border-radius:16px;padding:13px 18px 10px;box-shadow:0 8px 24px rgba(20,8,0,.4)}#mail.on{opacity:1;transform:translate(-50%,0)}#mail b{display:block;font-size:15px;font-weight:700;color:#7a3f1d}#mail p{margin:2px 0 0;font-size:19px;font-weight:700;line-height:1.25}
+#toast{position:absolute;left:50%;top:21%;transform:translateX(-50%);font:400 clamp(34px,6.4vmin,62px)/1 Knewave,Grandstander,cursive;color:var(--pee);text-align:center;text-shadow:0 3px 0 #8a4f0a,0 5px 18px rgba(20,8,0,.6);opacity:0;width:92%}#toast small{display:block;font:700 19px/1.3 Grandstander,sans-serif;color:var(--milk);text-shadow:0 2px 6px rgba(20,8,0,.9);margin-top:8px}
+#toast.on{animation:pop 2.6s both}@keyframes pop{0%{opacity:0;transform:translateX(-50%) scale(.6)}9%{opacity:1;transform:translateX(-50%) scale(1.08)}14%,80%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%) translateY(-14px)}}
+#snd{position:fixed;right:18px;bottom:18px;z-index:6;min-width:44px;min-height:44px;background:rgba(42,21,12,.72);border-radius:12px;padding:10px 14px 7px;font-weight:700;font-size:15px}
+#touch{position:fixed;inset:0;z-index:4;display:none;touch-action:none}#touch.on{display:block}#touch button{position:absolute;width:74px;height:74px;border-radius:50%;background:rgba(255,243,218,.85);color:var(--fur);font-weight:800;font-size:15px}
+@media(max-width:760px){.keys{font-size:14px;gap:6px 12px}#mail{width:calc(100% - 36px);bottom:104px}#days button{padding:9px 11px 6px;min-height:54px;font-size:15px}#clock{width:112px;top:66px}#love{top:70px;margin-left:0;left:18px}#cat{top:132px;margin-left:0;left:18px}}
+@media(max-width:940px){#days{padding-right:120px}}
+@media(max-width:560px){#title>div:nth-child(2){padding-top:58px}}
+@media(max-height:620px){#title .lead{margin-top:14px}.go{margin-top:14px}.keys{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}h1 span::after{animation:none}}
+</style>
+</head>
+<body>
+<div id="load" class="scr on"><h1>Bobby var her</h1><p id="ltext" data-t data-en="Brushing Bobby">Børster Bobby</p><div id="bar"><i></i></div></div>
+<div id="title" class="scr">
+  <div id="lang" role="group" aria-label="Language / Språk"><button data-l="en" lang="en">English</button><button data-l="no" lang="nb">Norsk</button></div>
+  <div><h1>B<span style="--l:40%;--h:.34em">o</span>bby<br>was h<span style="--l:38%;--h:.2em">e</span>re</h1>
+  <p class="lead" data-t>Every lamp post on the street has something to say. Read it with your nose, answer it the only way a dog can, and be home for dinner. Do not stop to flirt, and mind the cat.</p>
+  <button class="go" id="go" data-t>Go for a walk</button></div>
+  <div><p class="keys"><span><kbd>←</kbd> <kbd>↑</kbd> <kbd>↓</kbd> <kbd>→</kbd> <span data-t>walk</span></span><span><kbd>Shift</kbd> <span data-t>run</span></span><span><kbd data-t>Space</kbd> <span data-t>sniff</span></span><span><kbd>E</kbd> <span data-t>mark</span></span><span><kbd>B</kbd> <span data-t>bark</span></span><span><kbd>P</kbd> <span data-t>pause</span></span></p><div id="days"></div></div>
+</div>
+<div id="card" class="scr"><div class="sheet" id="sheet"></div></div>
+<div id="hud">
+  <div id="posts"></div>
+  <div id="clock"><svg viewBox="0 0 120 50"><path d="M12 44A48 48 0 0 1 108 44" fill="none" stroke="#fff3da" stroke-opacity=".35" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/><circle id="sun" r="9" fill="#ffd42a"/><path d="M0 46H120" stroke="#fff3da" stroke-width="3"/></svg><span id="ctext">Dinner soon</span></div>
+  <div id="love"><div><i></i></div><span id="lname"></span></div>
+  <div id="cat"><div><i></i></div><span id="cname"></span></div>
+  <div id="tank"><svg viewBox="0 0 60 80"><defs><clipPath id="dc"><path d="M30 4C42 24 54 36 54 52A24 24 0 0 1 6 52C6 36 18 24 30 4Z"/></clipPath></defs><path d="M30 4C42 24 54 36 54 52A24 24 0 0 1 6 52C6 36 18 24 30 4Z" fill="#2a150c" fill-opacity=".7"/><g clip-path="url(#dc)"><rect id="lvl" x="0" y="10" width="60" height="80" fill="#ffd42a"/></g><path d="M30 4C42 24 54 36 54 52A24 24 0 0 1 6 52C6 36 18 24 30 4Z" fill="none" stroke="#fff3da" stroke-width="4"/></svg><span id="ttext"></span></div>
+  <svg id="ring" viewBox="0 0 96 96"><circle cx="48" cy="48" r="38" fill="none" stroke="#2a150c" stroke-opacity=".7" stroke-width="13"/><circle id="gold" cx="48" cy="48" r="38" fill="none" stroke="#fff3da" stroke-width="13"/><circle id="fill" cx="48" cy="48" r="38" fill="none" stroke="#ffd42a" stroke-width="7" stroke-linecap="round" transform="rotate(-90 48 48)"/></svg>
+  <div id="tip"></div><div id="mail"><b></b><p></p></div><div id="toast"></div>
+</div>
+<div id="touch"><button data-k="Space" style="right:104px;bottom:80px" data-t>Sniff</button><button data-k="KeyE" style="right:20px;bottom:120px" data-t>Mark</button><button data-k="KeyB" style="right:20px;bottom:210px" data-t>Bark</button></div>
+<button id="snd" data-t>Sound on</button>
+<script type="importmap">{"imports":{"three":"./js/three.module.min.js"}}</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

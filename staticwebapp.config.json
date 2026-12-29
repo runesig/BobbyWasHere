@@ -1,0 +1,4 @@
+{
+  "mimeTypes": { ".woff2": "font/woff2", ".js": "text/javascript" },
+  "globalHeaders": { "Cache-Control": "no-cache" }
+}
