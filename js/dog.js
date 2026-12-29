@@ -15,11 +15,11 @@ const BASE = {
   tail: [[0, .47, -.33], [0, .5, -.44], [0, .5, -.55]], tailR: .024,
   coat: '#6b3a20', tip: '#a8663a', points: null, spots: null, eye: '#3a1c0c', nose: '#2c1710',
   fur: { body: .024, ear: .05, chest: .046, belly: .05, leg: .034, tail: .07, face: .007, paw: .012, neck: .034 },
-  freq: 150, curl: 0, wave: 0, muzzleW: 1, legFront: .28, frontPaw: 1, topknot: 0, sun: null, pupil: .6, droop: 0, shells: 12, collar: '#c33', pom: false,
+  freq: 150, curl: 0, wave: 0, muzzleW: 1, legFront: .28, frontPaw: 1, eyeSink: 0, topknot: 0, sun: null, pupil: .6, droop: 0, shells: 12, collar: '#c33', pom: false,
 };
 
 export const BREEDS = {
-  bobby: { ...BASE, shells: 26, coat: '#583e32', tip: '#94705a', sun: '#c39a68', collar: null, eye: '#7a5430', pupil: .5, droop: 1, eyeR: .0168, nose: '#4d342c', skull: 1.06, girth: 1.05,
+  bobby: { ...BASE, shells: 26, coat: '#583e32', tip: '#94705a', sun: '#c39a68', collar: null, eye: '#7a5430', pupil: .5, droop: 1, eyeR: .0168, eyeSink: .008, nose: '#4d342c', skull: 1.06, girth: 1.05,
     blaze: { at: [0, .405, .3], r: .05, color: '#f6efe4' },
     tail: [[0, .47, -.33], [0, .51, -.475], [0, .525, -.65]],
     muzzleW: 1.36, wave: 1, legFront: .13, frontPaw: 1.3, topknot: .012, locks: 4600, ear: [.026, .152, .074], earDrop: .135, earOut: .104,
@@ -230,14 +230,17 @@ function furMaterial(b, h, shared) {
 const cache = {};
 function sculpt(name) {
   if (cache[name]) return cache[name];
-  const b = BREEDS[name], p = plan(b), f = field(p.prims);
+  const b = BREEDS[name], p = plan(b), f0 = field(p.prims);
+  const eyesOn = f => [1, -1].map(s => march(f, p.H(s * .06, .712, .62), p.H(s * .024, .702, .44)));
+  // eye sockets: a soft hollow in the skull that the eyes sit back in
+  const brow = b.eyeSink ? eyesOn(f0) : [], f = b.eyeSink ? q => f0(q) + b.eyeSink * brow.reduce((a, o) => a + Math.exp(-q.distanceToSquared(o) / .0006), 0) : f0;
   const lo = V(-.21, -.012, -.75), hi = V(.21, 1.12, .72);
   const { pos, idx } = skinMesh(f, lo, hi, name === 'bobby' ? .0125 : .0165);
   const n = pos.length / 3, geo = new THREE.BufferGeometry();
   const nor = new Float32Array(n * 3), col = new Float32Array(n * 3), comb = new Float32Array(n * 4), hair = new Float32Array(n), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), sunA = new Float32Array(n), blazeA = new Float32Array(n);
   const bi = Object.fromEntries(p.bones.map((o, i) => [o.name, i]));
   const coat = new THREE.Color(b.coat), pts = b.points && new THREE.Color(b.points), spot = b.spots && new THREE.Color(b.spots), white = b.blaze && new THREE.Color(b.blaze.color), whiteAt = b.blaze && p.P(...b.blaze.at);
-  const eyeAt = [1, -1].map(s => march(f, p.H(s * .06, .712, .62), p.H(s * .024, .702, .44)));
+  const eyeAt = eyesOn(f);
   const noseAt = march(f, p.H(0, .69, .8), p.H(0, .67, .45));
   const q = V(), c = new THREE.Color(), e = .003, F = b.fur;
   const collarAt = V(0, .48 + .36 * (b.leg - 1), .22 * b.len).lerp(V(0, p.hy - .02, p.hz - .05), .52), collarDir = V(0, p.hy - .5 - .36 * (b.leg - 1), p.hz - .05 - .22 * b.len).normalize();
@@ -406,7 +409,7 @@ export class Dog {
         const haw = new THREE.Mesh(new THREE.SphereGeometry(R * 1.05, 16, 8, 0, 6.3, 0, 1.12), std('#8d4a44', .35)); haw.rotation.x = Math.PI - .28; e.add(haw);
         const low = new THREE.Mesh(new THREE.SphereGeometry(R * 1.13, 16, 8, 0, 6.3, 0, .98), lid); low.rotation.x = Math.PI - .2; e.add(low); }
       e.rotation.y = s * (b.droop ? .3 : .42); if (b.droop) e.rotation.z = -s * .24;
-      this.attach(e, 'head', at.clone().add(V(-s * .002, 0, -.0065)));
+      this.attach(e, 'head', at.clone().add(V(-s * (.002 + b.eyeSink * .2), 0, -.0065 - b.eyeSink * .5)));
     });
     const nose = new THREE.Group(), nm = std(b.nose, b.droop ? .42 : .28);
     const n = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), nm); n.scale.set(.0225 * (.6 + .4 * b.muzzleW), .0165, .0145); nose.add(n);
