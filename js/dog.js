@@ -15,14 +15,14 @@ const BASE = {
   tail: [[0, .47, -.33], [0, .5, -.44], [0, .5, -.55]], tailR: .024,
   coat: '#6b3a20', tip: '#a8663a', points: null, spots: null, eye: '#3a1c0c', nose: '#2c1710',
   fur: { body: .024, ear: .05, chest: .046, belly: .05, leg: .034, tail: .07, face: .007, paw: .012, neck: .034 },
-  freq: 150, curl: 0, wave: 0, muzzleW: 1, legFront: .28, frontPaw: 1, eyeSink: 0, topknot: 0, sun: null, pupil: .6, droop: 0, shells: 12, collar: '#c33', pom: false,
+  freq: 150, curl: 0, wave: 0, muzzleW: 1, legFront: .28, frontPaw: 1, eyeSink: 0, headSize: 1, thighFluff: 1, thighTrim: 1, topknot: 0, sun: null, pupil: .6, droop: 0, shells: 12, collar: '#c33', pom: false,
 };
 
 export const BREEDS = {
   bobby: { ...BASE, shells: 26, coat: '#583e32', tip: '#94705a', sun: '#c39a68', collar: null, eye: '#7a5430', pupil: .5, droop: 1, eyeR: .0168, eyeSink: .008, nose: '#4d342c', skull: 1.06, girth: 1.05,
     blaze: { at: [0, .405, .3], r: .05, color: '#f6efe4' },
     tail: [[0, .47, -.33], [0, .51, -.475], [0, .525, -.65]],
-    muzzleW: 1.36, wave: 1, legFront: .13, frontPaw: 1.3, topknot: .012, locks: 4600, ear: [.026, .152, .074], earDrop: .135, earOut: .104,
+    muzzleW: 1.36, wave: 1, legFront: .13, frontPaw: 1.3, headSize: 1.09, thighFluff: .45, thighTrim: .4, topknot: .012, locks: 4600, ear: [.026, .122, .074], earDrop: .11, earOut: .104,
     fur: { body: .034, ear: .017, chest: .04, belly: .042, leg: .034, tail: .045, face: .004, paw: .02, neck: .038 } },
   poodle: { ...BASE, scale: 1.02, leg: 1.3, len: .84, girth: .78, muzzle: 1.12, neck: 1.25,
     coat: '#cfa98c', tip: '#fff0df', eye: '#1c120c', nose: '#1a1413', curl: 1, freq: 105, pom: true, collar: '#e0457b',
@@ -70,7 +70,7 @@ function plan(b) {
   const P = (x, y, z) => V(x, y + lift, z * b.len);                 // body point
   const L = (x, y, z) => V(x, y < .36 ? y * (.36 + lift) / .36 : y + lift, z * b.len); // leg point
   const nk = b.neck, hy = .66 + lift + .16 * (nk - 1), hz = .4 * b.len + .02;
-  const H = (x, y, z) => V(x * b.skull, hy + (y - .66), hz + (z - .42)); // head point
+  const hs = b.headSize, H = (x, y, z) => V(x * b.skull * hs, hy - .02 + (y - .64) * hs, hz - .05 + (z - .37) * hs); // head point, sized about the head joint
   const prims = [], bones = [];
   const bone = (name, parent, at) => bones.push({ name, parent, at });
   const cap = (bn, zone, a, c, r1, r2, k = .03) => prims.push({ bone: bn, zone, a, b: c, r1, r2, k });
@@ -102,7 +102,7 @@ function plan(b) {
       if (b.cat) cap('ear' + n, 'ear', H(s * .05, .728, .4), H(s * .068, .8, .398), .03, .005, .012); else ell('ear' + n, 'ear', e, V(ez * .8, ey, ex * .75), .012, -s * .22);
     } else {
       const top = H(s * .07, .7, .402);
-      bone('ear' + n, 'head', top); bone('ear2' + n, 'ear' + n, top.clone().add(V(s * .026, -.085, 0)));
+      bone('ear' + n, 'head', top); bone('ear2' + n, 'ear' + n, top.clone().add(V(s * .026, -.085, 0).multiplyScalar(hs)));
       ell('ear' + n, 'ear', H(s * (b.earOut - .012), .69 - b.earDrop * .38, .402), V(ex, ey * .55, ez * .82), .014, s * .16);
       ell('ear2' + n, 'ear', H(s * b.earOut, .69 - b.earDrop * 1.12, .404), V(ex * .95, ey * .72, ez), .012, s * .06);
     }
@@ -124,6 +124,7 @@ function plan(b) {
       ell('hm' + n, 'pom', L(x * 1.12, .085, -.28), V(.05, .05, .05), .01);
     }
   }
+  if (hs !== 1) for (const o of prims) if (/^(head|ear)/.test(o.bone)) { o.k *= hs; if (o.r) o.r.multiplyScalar(hs); else { o.r1 *= hs; o.r2 *= hs; } }
   const t = b.tail.map(q => P(...q));
   bone('tail1', 'hips', t[0]); bone('tail2', 'tail1', t[1]); bone('tail3', 'tail2', t[1].clone().lerp(t[2], .5));
   cap('tail1', 'tail', t[0].clone().add(V(0, -.02, .04)), t[1], b.tailR * 1.25, b.tailR, .02);
@@ -237,7 +238,7 @@ function sculpt(name) {
   const lo = V(-.21, -.012, -.75), hi = V(.21, 1.12, .72);
   const { pos, idx } = skinMesh(f, lo, hi, name === 'bobby' ? .0125 : .0165);
   const n = pos.length / 3, geo = new THREE.BufferGeometry();
-  const nor = new Float32Array(n * 3), col = new Float32Array(n * 3), comb = new Float32Array(n * 4), hair = new Float32Array(n), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), sunA = new Float32Array(n), blazeA = new Float32Array(n);
+  const nor = new Float32Array(n * 3), col = new Float32Array(n * 3), comb = new Float32Array(n * 4), hair = new Float32Array(n), trim = new Float32Array(n).fill(1), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), sunA = new Float32Array(n), blazeA = new Float32Array(n);
   const bi = Object.fromEntries(p.bones.map((o, i) => [o.name, i]));
   const coat = new THREE.Color(b.coat), pts = b.points && new THREE.Color(b.points), spot = b.spots && new THREE.Color(b.spots), white = b.blaze && new THREE.Color(b.blaze.color), whiteAt = b.blaze && p.P(...b.blaze.at);
   const eyeAt = eyesOn(f);
@@ -267,7 +268,7 @@ function sculpt(name) {
       if (k === 'neck') l = mix(F.neck * .7, F.chest, smooth(.2, .9, -g.y + g.z * .3));
       if (k === 'face') l = mix(F.face * 1.3, Math.max(F.face * 1.3, b.topknot), smooth(.35, .85, g.y) * smooth(.02, -.03, q.z - p.H(0, 0, .43).z)); if (k === 'muzzle') l = F.face * .55;
       if (k === 'ear') l = F.ear; if (k === 'tail') l = mix(F.tail * .4, F.tail, smooth(-.4, .6, -g.y));
-      if (k === 'thigh') l = mix(F.body, F.leg * 1.2, smooth(0, .8, -g.z));
+      if (k === 'thigh') l = mix(F.body, F.leg * 1.2, smooth(0, .8, -g.z)) * b.thighFluff;
       if (k === 'leg') l = mix(F.leg * b.legFront, F.leg, smooth(b.wave ? -.25 : .1, .8, -g.z)); if (k === 'paw') l = F.paw;
       if (k === 'pom') l = .042;
       len += l * v; tot += v;
@@ -277,6 +278,8 @@ function sculpt(name) {
     len *= smooth(.016, .05, ed) * .9 + .1; len *= smooth(.02, .05, nd);
     const cd = Math.abs(q.clone().sub(collarAt).dot(collarDir)); if (z.neck > .1) len *= .35 + .65 * smooth(.012, .04, cd);
     if (q.y < .012) len *= .2;
+    // clipped after the locks are dealt out, so trimming the thighs leaves the rest of the coat as it was
+    trim[i] = mix(1, b.thighTrim, smooth(.3, .9, z.thigh || 0)); len *= trim[i];
     // which way the coat lies
     const lie = V(0, -.75, -.55);
     if (z.ear > .5) lie.set(0, b.earUp ? .6 : -1.1, -.1);
@@ -289,7 +292,7 @@ function sculpt(name) {
       const back = smooth(-.15, .7, -g.z), under = smooth(0, .8, -g.y);
       hair[i] = Math.max((z.ear > .5 ? mix(.085, .1, smooth(p.hy, p.hy - .16, q.y)) : 0),
         (z.chest > .6 ? mix(.045, .115, smooth(-.1, .7, g.z * .8 - g.y * .5)) : 0), (z.neck > .6 ? mix(.05, .1, smooth(0, .8, -g.y + g.z * .4)) : 0), ((z.body || 0) > .6 ? mix(.045, .1, under) : 0),
-        (z.leg > .5 ? .085 * back : 0), (z.thigh > .5 ? mix(.045, .09, back) : 0), (z.tail > .5 ? mix(.045, .09, under) : 0), (z.paw > .5 ? .026 * smooth(-.2, .6, g.y) : 0),
+        (z.leg > .5 ? .085 * back : 0), (z.thigh > .5 ? mix(.045, .09, back) * b.thighFluff : 0), (z.tail > .5 ? mix(.045, .09, under) : 0), (z.paw > .5 ? .026 * smooth(-.2, .6, g.y) : 0),
         (z.face > .5 ? .06 * smooth(.3, .85, g.y) * smooth(-.005, -.04, q.z - p.H(0, 0, .43).z) : 0)) * smooth(.03, .07, ed);
     }
     // where summer has bleached it: topknot, ears, the ends of the feathering
@@ -316,18 +319,18 @@ function sculpt(name) {
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   geo.setIndex(idx);
-  const locks = b.locks ? growLocks(b, n, pos, nor, comb, hair, sunA, blazeA, col, si, sw) : null;
+  const locks = b.locks ? growLocks(b, n, pos, nor, comb, hair, trim, sunA, blazeA, col, si, sw) : null;
   return cache[name] = { b, p, geo, locks, snoutAt: march(f, p.H(0, .75, .538), p.H(0, .6, .538)), eyeAt, noseAt, collarAt, collarDir };
 }
 
 // Long wavy locks: tapered ribbons rooted in the skin, moving with the same bones.
-function growLocks(b, n, pos, nor, comb, hair, sunA, blazeA, col, si, sw) {
+function growLocks(b, n, pos, nor, comb, hair, trim, sunA, blazeA, col, si, sw) {
   let sd = 11; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, S = 7;
   const P = [], N = [], C = [], U = [], I = [], W = [], T = [], id = [], tip = new THREE.Color(b.tip), sun = new THREE.Color(b.sun), c = new THREE.Color(), o = V(), d = V(), g = V(), side = V(), q = V(), nn = V();
   const cum = []; let tot = 0; for (let i = 0; i < n; i++) { tot += hair[i] > .012 ? .02 + hair[i] : 0; cum.push(tot); }
   for (let l = 0; l < b.locks; l++) {
     const t = R() * tot; let a = 0, z = n - 1; while (a < z) { const m = a + z >> 1; cum[m] < t ? a = m + 1 : z = m; } const i = a;
-    const len = hair[i] * (.65 + R() * .6), w = (.0065 + R() * .006) * (len < .035 ? .7 : 1), bleached = R() < .1 + sunA[i] * .32, k0 = P.length / 3, ph = R() * 6.3, turns = 5 + R() * 4, curl = .004 + len * .055 * (.6 + R());
+    const len = hair[i] * trim[i] * (.65 + R() * .6), w = (.0065 + R() * .006) * (len < .035 ? .7 : 1), bleached = R() < .1 + sunA[i] * .32, k0 = P.length / 3, ph = R() * 6.3, turns = 5 + R() * 4, curl = .004 + len * .055 * (.6 + R());
     o.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); g.set(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]); d.set(comb[i * 4], comb[i * 4 + 1], comb[i * 4 + 2]).multiplyScalar(.9).addScaledVector(g, sunA[i] > .7 ? .22 : .75).add(V((R() - .5) * .35, (R() - .5) * .2 - (sunA[i] > .7 ? .2 : 0), (R() - .5) * .35)).normalize();
     o.addScaledVector(g, .004); q.copy(o); const root = c.fromArray(col, i * 3).multiplyScalar(.8 + R() * .35).clone(), end = root.clone().lerp(bleached ? sun : tip, bleached ? .45 + R() * .4 : .35 + R() * .5); if (blazeA[i] > 0) end.lerp(root, blazeA[i]);
     for (let j = 0; j <= S; j++) {
@@ -409,18 +412,18 @@ export class Dog {
         const haw = new THREE.Mesh(new THREE.SphereGeometry(R * 1.05, 16, 8, 0, 6.3, 0, 1.12), std('#8d4a44', .35)); haw.rotation.x = Math.PI - .28; e.add(haw);
         const low = new THREE.Mesh(new THREE.SphereGeometry(R * 1.13, 16, 8, 0, 6.3, 0, .98), lid); low.rotation.x = Math.PI - .2; e.add(low); }
       e.rotation.y = s * (b.droop ? .3 : .42); if (b.droop) e.rotation.z = -s * .24;
-      this.attach(e, 'head', at.clone().add(V(-s * (.002 + b.eyeSink * .2), 0, -.0065 - b.eyeSink * .5)));
+      e.scale.setScalar(b.headSize); this.attach(e, 'head', at.clone().add(V(-s * (.002 + b.eyeSink * .2), 0, -.0065 - b.eyeSink * .5).multiplyScalar(b.headSize)));
     });
     const nose = new THREE.Group(), nm = std(b.nose, b.droop ? .42 : .28);
     const n = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), nm); n.scale.set(.0225 * (.6 + .4 * b.muzzleW), .0165, .0145); nose.add(n);
     for (const s of [1, -1]) { const h = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), std('#060303', .6)); h.scale.set(.0052, .0045, .005); h.position.set(s * .0105 * (.35 + .65 * b.muzzleW), -.003, .0095); nose.add(h); }
-    this.nose = this.attach(nose, 'head', S.noseAt.clone().add(V(0, -.002, -.003)));
+    nose.scale.setScalar(b.headSize); this.nose = this.attach(nose, 'head', S.noseAt.clone().add(V(0, -.002, -.003)));
     if (b.cat) for (const s of [1, -1]) for (const k of [-1, 0, 1]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(.0006, .0012, .1, 4).translate(0, .05, 0), new THREE.MeshBasicMaterial({ color: '#cfc8c0' })); this.attach(w, 'head', S.p.H(s * .024, .652 + k * .007, .488)); w.rotation.set(-.15, 0, -s * (1.5 - k * .2)); }
     if (S.b === BREEDS.bobby) { // for after the cat
       const pl = this.plaster = new THREE.Group(), pm = std('#e9b98f', .7), pad = std('#f6dcc0', .8); for (const a of [.75, -.75]) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.0085, .044, 4, 10), pm); m.scale.z = .3; m.rotation.set(Math.PI / 2, 0, a, 'YXZ'); pl.add(m); } const q = new THREE.Mesh(new THREE.BoxGeometry(.017, .0035, .017), pad); q.rotation.y = .78; q.position.y = .0025; pl.add(q);
       this.attach(pl, 'head', S.snoutAt.clone().add(V(0, .001, 0))); pl.rotation.x = .3; pl.scale.setScalar(1.15); pl.visible = false;
     }
-    const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), std('#e8707e', .45)); tongue.scale.set(.016, .006, .036);
+    const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), std('#e8707e', .45)); tongue.scale.set(.016, .006, .036).multiplyScalar(b.headSize);
     this.tongue = this.attach(tongue, 'head', S.p.H(.004, .618, .47 + .085 * b.muzzle)); this.tongue.rotation.x = .75;
     if (!b.collar) return;
     const col = new THREE.Group(), r = .08 * Math.max(.86, b.girth) + b.fur.neck * .2;
