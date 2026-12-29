@@ -20,6 +20,7 @@ const BASE = {
 
 export const BREEDS = {
   bobby: { ...BASE, shells: 26, coat: '#583e32', tip: '#94705a', sun: '#c39a68', collar: null, eye: '#7a5430', pupil: .5, droop: 1, eyeR: .0168, nose: '#4d342c', skull: 1.06, girth: 1.05,
+    blaze: { at: [0, .405, .3], r: .05, color: '#f6efe4' },
     muzzleW: 1.36, wave: 1, legFront: .13, topknot: .012, locks: 4600, ear: [.026, .152, .074], earDrop: .135, earOut: .104,
     fur: { body: .034, ear: .017, chest: .04, belly: .042, leg: .034, tail: .045, face: .004, paw: .02, neck: .038 } },
   poodle: { ...BASE, scale: 1.02, leg: 1.3, len: .84, girth: .78, muzzle: 1.12, neck: 1.25,
@@ -192,14 +193,14 @@ function furMaterial(b, h, shared) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { uH: { value: h }, uFreq: { value: b.freq }, uCurl: { value: b.curl }, uWave: { value: b.wave }, uSunC: { value: new THREE.Color(b.sun || b.tip) }, uTip: { value: new THREE.Color(b.tip) }, uWind: shared.wind, uWet: shared.wet, uRim: shared.rim });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 comb;attribute float sun;uniform float uH,uCurl,uWave;varying float vS;uniform vec3 uWind;varying vec3 vR;varying vec3 vC;varying float vL;`)
-      .replace('#include <begin_vertex>', `vec3 transformed=position;vR=position;vC=comb.xyz;vL=comb.w;vS=sun;
+      attribute vec4 comb;attribute float sun,blaze;varying float vB;uniform float uH,uCurl,uWave;varying float vS;uniform vec3 uWind;varying vec3 vR;varying vec3 vC;varying float vL;`)
+      .replace('#include <begin_vertex>', `vec3 transformed=position;vR=position;vC=comb.xyz;vL=comb.w;vS=sun;vB=blaze;
       vec3 lay=comb.xyz*(.35+uH*1.25)*(1.-uCurl*.8)+uWind*uH*uH;
       transformed+=normalize(normal+lay)*comb.w*uH;
       {vec3 sd=normalize(cross(normal,comb.xyz+vec3(.001,.002,.0)));float w=uWave*uH*comb.w;
       transformed+=sd*sin(uH*8.+position.y*46.+position.z*31.)*w*.13+normal*cos(uH*8.+position.y*46.+position.x*38.)*w*.07;}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      uniform float uH,uFreq,uCurl,uWet,uWave;uniform vec3 uTip,uRim,uSunC;varying vec3 vR,vC;varying float vL,vS;${NOISE}`)
+      uniform float uH,uFreq,uCurl,uWet,uWave;uniform vec3 uTip,uRim,uSunC;varying vec3 vR,vC;varying float vL,vS,vB;${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       vec3 q=vR-vC*vL*uH*(.9-uCurl*.7);
       float big=vn(q*34.),lock=vn(q*uFreq*.42+big*2.);
@@ -209,9 +210,9 @@ function furMaterial(b, h, shared) {
       float fine=vn(q*uFreq*2.3+7.);
       float tuft=mix(mix(strand,lock,.4+uCurl*.2),fine,.3);
       float lum=dot(diffuseColor.rgb,vec3(.33));
-      vec3 tip=mix(uTip*(.35+lum*1.2)*1.6,uTip,.55);
+      vec3 tip=mix(uTip*(.35+lum*1.2)*1.6,uTip,.55);tip=mix(tip,diffuseColor.rgb*1.1,vB);
       diffuseColor.rgb=mix(diffuseColor.rgb*mix(.5,.95,uH),mix(diffuseColor.rgb*1.2,tip,smoothstep(.006,.03,vL)*.8+.1),uH*uH*.75);
-      {float st=smoothstep(.52,.8,vn(q*uFreq*.3+11.)*.6+strand*.4);diffuseColor.rgb=mix(diffuseColor.rgb,uSunC,st*vS*smoothstep(.3,1.,uH)*.22);}
+      {float st=smoothstep(.52,.8,vn(q*uFreq*.3+11.)*.6+strand*.4);diffuseColor.rgb=mix(diffuseColor.rgb,uSunC,st*vS*(1.-vB)*smoothstep(.3,1.,uH)*.22);}
       {float lg=smoothstep(.004,.018,vL);diffuseColor.rgb*=mix(.97+.06*lock,.72+.5*lock,lg);diffuseColor.rgb*=mix(1.,.86+.28*big,lg);}
       diffuseColor.rgb*=1.-uWet*.35;
       ${h > 0 ? 'diffuseColor.a=clamp((tuft-mix(.2,.74,pow(uH,.8)))*9.+.5,0.,1.);if(vL<.004*uH)diffuseColor.a=0.;' : ''}`)
@@ -232,9 +233,9 @@ function sculpt(name) {
   const lo = V(-.21, -.012, -.75), hi = V(.21, 1.12, .72);
   const { pos, idx } = skinMesh(f, lo, hi, name === 'bobby' ? .0125 : .0165);
   const n = pos.length / 3, geo = new THREE.BufferGeometry();
-  const nor = new Float32Array(n * 3), col = new Float32Array(n * 3), comb = new Float32Array(n * 4), hair = new Float32Array(n), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), sunA = new Float32Array(n);
+  const nor = new Float32Array(n * 3), col = new Float32Array(n * 3), comb = new Float32Array(n * 4), hair = new Float32Array(n), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), sunA = new Float32Array(n), blazeA = new Float32Array(n);
   const bi = Object.fromEntries(p.bones.map((o, i) => [o.name, i]));
-  const coat = new THREE.Color(b.coat), pts = b.points && new THREE.Color(b.points), spot = b.spots && new THREE.Color(b.spots);
+  const coat = new THREE.Color(b.coat), pts = b.points && new THREE.Color(b.points), spot = b.spots && new THREE.Color(b.spots), white = b.blaze && new THREE.Color(b.blaze.color), whiteAt = b.blaze && p.P(...b.blaze.at);
   const eyeAt = [1, -1].map(s => march(f, p.H(s * .06, .712, .62), p.H(s * .024, .702, .44)));
   const noseAt = march(f, p.H(0, .69, .8), p.H(0, .67, .45));
   const q = V(), c = new THREE.Color(), e = .003, F = b.fur;
@@ -293,6 +294,10 @@ function sculpt(name) {
     c.copy(coat);
     if (pts) { const t = Math.max(z.paw || 0, (z.leg || 0) * .9, (z.muzzle || 0) * smooth(.02, -.03, q.y - p.H(0, .67, 0).y), (z.chest || 0) * smooth(.75, .95, g.z)); c.lerp(pts, clamp(t)); }
     if (spot) { const s = Math.sin(q.x * 9 + 1) + Math.sin(q.y * 11 + 2) + Math.sin(q.z * 10); if (s > 1.05 || (z.ear || 0) > .4 || ((z.face || 0) > .6 && q.x > .01)) c.copy(spot); }
+    if (white) { // a small white spot on the chest, a little ragged at the edge
+      const d = Math.hypot((q.x - whiteAt.x) * 1.25, q.y - whiteAt.y, (q.z - whiteAt.z) * .6) + Math.sin(q.x * 130 + q.y * 90) * .004;
+      blazeA[i] = smooth(b.blaze.r, b.blaze.r * .65, d); c.lerp(white, blazeA[i]);
+    }
     if (z.ear > .5 && !spot) c.multiplyScalar(b.earUp ? .95 : .8);
     c.multiplyScalar(.45 + .55 * smooth(.012, .032, ed));
     c.multiplyScalar(.75 + .25 * smooth(-.9, .1, g.y));
@@ -303,15 +308,16 @@ function sculpt(name) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('comb', new THREE.BufferAttribute(comb, 4));
   geo.setAttribute('sun', new THREE.BufferAttribute(sunA, 1));
+  geo.setAttribute('blaze', new THREE.BufferAttribute(blazeA, 1));
   geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
   geo.setIndex(idx);
-  const locks = b.locks ? growLocks(b, n, pos, nor, comb, hair, sunA, col, si, sw) : null;
+  const locks = b.locks ? growLocks(b, n, pos, nor, comb, hair, sunA, blazeA, col, si, sw) : null;
   return cache[name] = { b, p, geo, locks, snoutAt: march(f, p.H(0, .75, .538), p.H(0, .6, .538)), eyeAt, noseAt, collarAt, collarDir };
 }
 
 // Long wavy locks: tapered ribbons rooted in the skin, moving with the same bones.
-function growLocks(b, n, pos, nor, comb, hair, sunA, col, si, sw) {
+function growLocks(b, n, pos, nor, comb, hair, sunA, blazeA, col, si, sw) {
   let sd = 11; const R = () => (sd = sd * 16807 % 2147483647) / 2147483647, S = 7;
   const P = [], N = [], C = [], U = [], I = [], W = [], T = [], id = [], tip = new THREE.Color(b.tip), sun = new THREE.Color(b.sun), c = new THREE.Color(), o = V(), d = V(), g = V(), side = V(), q = V(), nn = V();
   const cum = []; let tot = 0; for (let i = 0; i < n; i++) { tot += hair[i] > .012 ? .02 + hair[i] : 0; cum.push(tot); }
@@ -319,7 +325,7 @@ function growLocks(b, n, pos, nor, comb, hair, sunA, col, si, sw) {
     const t = R() * tot; let a = 0, z = n - 1; while (a < z) { const m = a + z >> 1; cum[m] < t ? a = m + 1 : z = m; } const i = a;
     const len = hair[i] * (.65 + R() * .6), w = (.0065 + R() * .006) * (len < .035 ? .7 : 1), bleached = R() < .1 + sunA[i] * .32, k0 = P.length / 3, ph = R() * 6.3, turns = 5 + R() * 4, curl = .004 + len * .055 * (.6 + R());
     o.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); g.set(nor[i * 3], nor[i * 3 + 1], nor[i * 3 + 2]); d.set(comb[i * 4], comb[i * 4 + 1], comb[i * 4 + 2]).multiplyScalar(.9).addScaledVector(g, sunA[i] > .7 ? .22 : .75).add(V((R() - .5) * .35, (R() - .5) * .2 - (sunA[i] > .7 ? .2 : 0), (R() - .5) * .35)).normalize();
-    o.addScaledVector(g, .004); q.copy(o); const root = c.fromArray(col, i * 3).multiplyScalar(.8 + R() * .35).clone(), end = root.clone().lerp(bleached ? sun : tip, bleached ? .45 + R() * .4 : .35 + R() * .5);
+    o.addScaledVector(g, .004); q.copy(o); const root = c.fromArray(col, i * 3).multiplyScalar(.8 + R() * .35).clone(), end = root.clone().lerp(bleached ? sun : tip, bleached ? .45 + R() * .4 : .35 + R() * .5); if (blazeA[i] > 0) end.lerp(root, blazeA[i]);
     for (let j = 0; j <= S; j++) {
       const u = j / S; side.crossVectors(d, g).normalize(); if (j) { d.y -= .16; d.addScaledVector(g, -.05).normalize(); q.addScaledVector(d, len / S); }
       const wv = Math.sin(u * turns + ph) * curl * u, wn = Math.cos(u * turns + ph) * curl * u * .8, tw = u * 1.1 * Math.sin(ph), ww = w * (u < .25 ? .7 + u * 1.2 : 1 - (u - .25) * .75);
