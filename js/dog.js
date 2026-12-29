@@ -42,6 +42,11 @@ export const BREEDS = {
     coat: '#24211f', tip: '#5c5450', eye: '#c6e01c', glow: '#7fa000', eyeR: .0195, nose: '#a85a5c', ear: [.02, .05, .04], earUp: 1, collar: null,
     tail: [[0, .47, -.3], [0, .6, -.43], [0, .84, -.4]], tailR: .019,
     fur: { body: .018, ear: .005, chest: .03, belly: .022, leg: .01, tail: .036, face: .009, paw: .008, neck: .026 } },
+  tomcat: { ...BASE, scale: .78, leg: .92, len: .9, girth: .8, muzzle: .3, muzzleW: .95, skull: 1.1, neck: .72, cat: 1, shells: 14, freq: 170,
+    coat: '#6f757d', tip: '#aeb5bd', eye: '#e0a63a', eyeR: .022, pupil: .7, sweet: 1, nose: '#d98a90', ear: [.02, .05, .04], earUp: 1, collar: '#ef5f9a',
+    blaze: { at: [0, .37, .29], r: .13, color: '#fbf8f2' },
+    tail: [[0, .47, -.3], [0, .6, -.43], [0, .84, -.4]], tailR: .022,
+    fur: { body: .024, ear: .005, chest: .038, belly: .03, leg: .012, tail: .046, face: .011, paw: .009, neck: .032 } },
   terrier: { ...BASE, scale: .82, leg: .95, len: .82, girth: .9, muzzle: .92, coat: '#d8cdbd', tip: '#fffaf0', spots: '#6b4022',
     eye: '#150d09', nose: '#151112', ear: [.02, .045, .036], earUp: .55, collar: '#222',
     tail: [[0, .48, -.31], [0, .56, -.35], [0, .62, -.38]], tailR: .016,
@@ -405,7 +410,7 @@ export class Dog {
     S.eyeAt.forEach((at, i) => {
       const s = i ? -1 : 1, e = new THREE.Group(), R = b.eyeR || .0155;
       e.add(new THREE.Mesh(new THREE.SphereGeometry(R, 18, 14), eyeM));
-      const p = new THREE.Mesh(new THREE.SphereGeometry(R * b.pupil, 14, 10), pupil); p.position.set(s * .001, 0, R * (1.035 - b.pupil * .94)); if (b.cat) p.scale.x = .36; e.add(p);
+      const p = new THREE.Mesh(new THREE.SphereGeometry(R * b.pupil, 14, 10), pupil); p.position.set(s * .001, 0, R * (1.035 - b.pupil * .94)); if (b.cat) p.scale.x = b.sweet ? .85 : .36; e.add(p);
       const g = new THREE.Mesh(new THREE.SphereGeometry(R * .2, 8, 6), glint); g.position.set(.004, .006, R * .95); e.add(g);
       const L = new THREE.Mesh(new THREE.SphereGeometry(R * 1.12, 16, 10, 0, 6.3, 0, 1.45), lid); L.rotation.x = -.35; e.add(L); this.lids.push(L);
       if (b.droop) { // the soft, sorrowful lower lid
@@ -484,8 +489,8 @@ export class Dog {
     }
     this.blink -= dt; if (this.blink < -.14) this.blink = 1.5 + Math.random() * 4;
     const shut = this.blink < 0 ? 1 : C.happy * .42 + low * .3;
-    this.lids.forEach(l => { l.rotation.x = mix(-.42 + this.breed.droop * .06, .95, shut); });
-    const pant = clamp(run + C.happy * .9 + C.drink); this.tongue.visible = pant > .15;
+    this.lids.forEach(l => { l.rotation.x = mix(-.42 + this.breed.droop * .06 - (this.breed.sweet ? .4 : 0), .95, shut); });
+    const pant = clamp(run + C.happy * (this.breed.cat ? 0 : .9) + C.drink); this.tongue.visible = pant > .15;
     this.tongue.scale.z = .02 + .022 * pant; this.tongue.rotation.x = .85 + Math.sin(t * 15) * .12;
     this.shared.wind.value.set(Math.sin(t * 2) * .12, -.1, -run * .9);
   }

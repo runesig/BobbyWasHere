@@ -1,6 +1,6 @@
 # Bobby was here / Bobby var her
 
-A 3D browser game about Bobby, a brown Field Spaniel on his evening round of a Norwegian neighbourhood. Sniff out the messages on lamp posts and trees, answer them the only way a dog can, resist the ladies, fend off the Evil Cat, and be home for dinner.
+A 3D browser game about Bobby, a brown Field Spaniel on his evening round of a Norwegian neighbourhood. Sniff out the messages on lamp posts and trees, answer them the only way a dog can, resist the ladies, fend off the Evil Cat, get away from Mons (a sweet, confused grey cat who is in love with Bobby and steals his time), and be home for dinner.
 
 In Norwegian by default, with English one click away.
 

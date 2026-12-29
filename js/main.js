@@ -21,7 +21,7 @@ const SKY = {
   snow: { a: { top: '#6f93bd', low: '#f3dfdc', sun: '#ffe0c0', cl: '#f4eef0', el: .4, I: 2.6, h: 1.7 }, b: { top: '#141b3c', low: '#5a6699', sun: '#8a93d0', cl: '#525c8c', el: .15, I: .7, h: 1.3 }, fog: .012, cover: .85 },
 };
 const DAYS = [
-  { name: 'Monday', sub: 'Clear evening', n: 5, time: 150, ladies: ['poodle'], sky: 'gold', text: ['Five messages came in today, and every one of them needs an answer.', 'Hold Space to put your nose down and follow the golden scent. Hold E at the post, and let go in the pale part of the ring for a perfect aim.', 'And watch your snout. The Evil Cat from no. 4 is out. Bark and keep barking (B), or lift your leg at it (E), as long as there is something left in the tank.'] },
+  { name: 'Monday', sub: 'Clear evening', n: 5, time: 150, ladies: ['poodle'], sky: 'gold', text: ['Five messages came in today, and every one of them needs an answer. When you are done, run home: dinner is in the bowl outside the red house where you start.', 'Hold Space to put your nose down and follow the golden scent. Hold E at the post, and let go in the pale part of the ring for a perfect aim.', 'And watch your snout. The Evil Cat from no. 4 is out. Bark and keep barking (B), or lift your leg at it (E), as long as there is something left in the tank.', 'The grey cat with the white chest is only Mons. He is in love with you, and you do want to say hi. But he will talk until dinner is cold, so keep away.'] },
   { name: 'Tuesday', sub: 'Pink clouds', n: 6, time: 160, ladies: ['poodle', 'dachs'], sky: 'rose', text: ['Frida the dachshund is out as well. She is small, she is patient, and she will follow you.', 'Keep your distance or run. If your knees go soft, tap left and right to shake it off.'] },
   { name: 'Wednesday', sub: 'Rain', n: 6, time: 165, ladies: ['setter', 'dachs'], sky: 'rain', wet: 1, text: ['Rain washes the scent away, so trails fade quickly.', 'Ronja the setter loves this weather. She is faster than she looks, and she looks fast.'] },
   { name: 'Thursday', sub: 'Fog, and Tyson', n: 7, time: 190, ladies: ['samoyed', 'poodle'], rival: 1, sky: 'fog', text: ['Tyson from number 9 has been let out. He writes over your messages.', 'Press B to bark him off. The ladies will hear it too, so choose your moment.'] },
@@ -44,6 +44,7 @@ const MAIL = [
   ['Rolf, boxer, no. 7', 'Somebody has written on my lamp post. I have written back.'], ['Ludo, shih tzu', 'New haircut. I can see! Everything is enormous.'], ['Tara, sheepdog', 'The ducks are now in order of size. You are welcome.'],
   ['Kompis, labrador', 'I found a ball! Then I lost it. Then I found it!'], ['Unsigned', 'He says "just five minutes" but he is talking to Hansen. Send help.'], ['Pontus, beagle', 'Third bin from the left. That is all I will say.'],
   ['Odin, elkhound', 'Update on the moose: no update.'], ['Sir Winston, pug', 'Was carried home. Magnificent.'],
+  ['Mons, cat', 'Dear Bobby, I could not reach. I have sat here for a bit instead.'], ['Mons, cat', 'Ladies\' meeting on Tuesday. Fifi says I am not on the list. I think it is a mistake.'],
 ];
 const REPLY = ['Bobby was here.', 'Noted. Signed, Bobby.', 'Mine now. Warm regards, Bobby.', 'Read and understood. Bobby.', 'Bobby was here, and here, and a bit on the kerb.', 'Counter-offer: no. Bobby.', 'See above. Bobby.', 'Seconded. Bobby.'];
 
@@ -104,7 +105,7 @@ const COL = { trail: C('#ff9408').multiplyScalar(1.7), food: C('#ff4a1a').multip
 
 /* ---------- boot ---------- */
 
-let W, glow, bits, bobby, girls = {}, tyson, cat, prints, falling, sausages = [], G = { mode: 'load', day: 0 }, NAV;
+let W, glow, bits, bobby, girls = {}, tyson, cat, mons, prints, falling, sausages = [], G = { mode: 'load', day: 0 }, NAV;
 const save = (() => { try { return JSON.parse(localStorage.getItem('bobby-was-here')) || {}; } catch { return {}; } })(); save.open ??= 0; save.paws ??= {};
 const store = () => { try { localStorage.setItem('bobby-was-here', JSON.stringify(save)); } catch { /* private window */ } };
 const wait = (p, txt, done) => { $('bar').firstChild.style.width = p + '%'; if (txt) $('ltext').textContent = done ? txt : tr(txt); return new Promise(r => setTimeout(r, 30)); };
@@ -115,8 +116,8 @@ speak();
   await wait(12, 'Brushing Bobby'); bobby = actor('bobby');
   await wait(38, 'Painting the houses'); W = buildWorld(scene, renderer); nav();
   let k = 55; for (const b of ['poodle', 'dachs', 'setter', 'samoyed']) { await wait(k += 7, tr('{0} is getting ready', LADY[b].name), 1); girls[b] = actor(b); }
-  await wait(90, 'Tyson is barking at the door'); tyson = actor('terrier'); await wait(93, 'The cat is sharpening something'); cat = actor('cat');
-  glow = new Motes(900, THREE.AdditiveBlending); bits = new Motes(900, THREE.NormalBlending); pawPrints(); weatherFall(); makeSausages(); marks();
+  await wait(90, 'Tyson is barking at the door'); tyson = actor('terrier'); await wait(93, 'The cat is sharpening something'); cat = actor('cat'); await wait(95, 'Mons is choosing a collar'); mons = actor('tomcat');
+  glow = new Motes(900, THREE.AdditiveBlending); bits = new Motes(900, THREE.NormalBlending); pawPrints(); weatherFall(); makeSausages(); makeDinner(); marks();
   await wait(96, 'Finding the lead'); title(); renderer.compile(scene, cam); await wait(100); $('load').classList.remove('on'); last = performance.now(); requestAnimationFrame(loop);
 })();
 
@@ -180,6 +181,23 @@ function makeSausages() {
   for (let i = 0; i < 3; i++) { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 16, .036, 10), S)); for (const k of [-.19, .19]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.036, 10, 8), S); e.position.set(k, .03, 0); g.add(e); }
     const w = new THREE.Mesh(new THREE.CylinderGeometry(.062, .062, .24, 18, 1, true, 1.9, 5.2).rotateZ(Math.PI / 2), L); w.position.y = -.005; g.add(w); const mu = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-3, -2, -1, 0, 1, 2, 3].map(q => V(q * .05, .038 + Math.abs(q) * .003, (q % 2 ? .012 : -.012)))), 30, .008, 6), new THREE.MeshStandardMaterial({ color: '#f2b81d', roughness: .4 })); g.add(mu); g.traverse(o => { o.castShadow = true; }); g.visible = false; scene.add(g); sausages.push({ g, x: 0, z: 0, on: 0 }); }
 }
+let dinner;
+function makeDinner() { // the bowl outside Bobby's house
+  const g = dinner = new THREE.Group(), mat = (c, r = .5) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+  const mat2 = add(new THREE.BoxGeometry(.95, .02, .62), mat('#7a3f1d', .9), 0, .012, 0); mat2.castShadow = false; add(new THREE.CylinderGeometry(.2, .26, .15, 28), mat('#ffd42a', .35), 0, .095, 0); const food = mat('#8a4b25', .8);
+  for (let i = 0; i < 46; i++) { const a = i * 2.4, r = .025 * Math.sqrt(i); add(new THREE.SphereGeometry(.03, 7, 5), food, Math.cos(a) * r, .2 - r * r * 1.6, Math.sin(a) * r); }
+  const s = add(new THREE.CapsuleGeometry(.034, .2, 5, 12), mat('#b8432a', .3), 0, .25, 0); s.rotation.set(0, .5, 1.45); g.position.set(W.home.x, 0, W.home.z); scene.add(g);
+}
+function goHome() { // everything is answered: now the only thing that matters
+  G.homing = 1; G.doneAt = G.left; G.left = Math.max(G.left, 35); G.trail = null; toast('All answered!', 'Now run home. Dinner is in the bowl outside your house');
+  if (tyson.mode === 'go' || tyson.mode === 'write') { tyson.mode = 'idle'; tyson.t = 5; }
+  if (cat.mode !== 'away') { cat.mode = 'flee'; cat.t = 8; const q = freeSpot(26, bobby.x, bobby.z); cat.path = route(flood([q]), cat.x, cat.z).slice(1); }
+}
+function homing(dt) {
+  if (Math.random() < dt * 22) { p1.set(W.home.x + rand(-.25, .25), rand(.2, .5), W.home.z + rand(-.25, .25)); glow.add(p1, V(0, rand(.5, 1.1), 0), 2.6, .28, 0, COL.food, 0); }
+  if (G.over || G.smit || G.mark || G.spray) return; if (G.sniff < .5) sniffing(dt, 1);
+  if (Math.hypot(W.home.x - bobby.x, W.home.z - bobby.z) < .95) { G.over = 1.9; G.fed = 1; snd.play('eat'); toast('Dinner!'); }
+}
 function weatherFall() {
   const mk = (n, snow) => { const g = new THREE.BufferGeometry(), p = [], e = []; for (let i = 0; i < n; i++) { const a = [Math.random(), Math.random(), Math.random()]; p.push(...a); e.push(0); if (!snow) { p.push(...a); e.push(1); } } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('e', new THREE.Float32BufferAttribute(e, 1));
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.time, uC: { value: V() }, uL: U.skyLow, uP: { value: 700 } }, vertexShader: `attribute float e;uniform float uT,uP;uniform vec3 uC;varying float vA;void main(){vec3 B=vec3(${snow ? '22.,9.,22.' : '18.,9.,18.'});vec3 s=position*B;s.y-=uT*${snow ? '(.7+position.x*.5)' : '11.'};s.x+=${snow ? 'sin(uT*.8+position.z*20.)*.5' : '0.'};vec3 p=uC+mod(s-uC,B)-B*vec3(.5,.25,.5);p.y-=e*.32;p.x+=e*.02;vec4 m=viewMatrix*vec4(p,1.);vA=smoothstep(11.,3.,length(m.xyz));gl_Position=projectionMatrix*m;gl_PointSize=${snow ? '(.018+position.y*.022)*uP/-m.z' : '1.'};}`, fragmentShader: `varying float vA;uniform vec3 uL;void main(){${snow ? 'float r=length(gl_PointCoord*2.-1.);float a=smoothstep(1.,.3,r)*.9;' : 'float a=.3;'}gl_FragColor=vec4(uL*${snow ? '1.1+.15' : '1.1+.12'},a*vA);}` });
@@ -195,7 +213,7 @@ function evening(day, t) {
   const el = mix(a.el, b.el, Math.pow(t, .8)), I = mix(a.I, b.I, k); U.sunDir.value.set(-.78, el, .55).normalize(); U.cover.value = S.cover; U.night.value = smooth(t, .3, 1);
   sun.color.copy(U.sunCol.value); sun.intensity = I * smooth(el, -.02, .1); hemi.color.copy(U.skyTop.value).lerp(U.skyLow.value, .35).multiplyScalar(1.25); hemi.groundColor.set(day.snow ? '#a9b4c9' : '#8a7050').multiplyScalar(mix(.8, .4, k)); hemi.intensity = mix(a.h, b.h, k) * 1.6;
   scene.fog.color.copy(U.skyLow.value); scene.fog.density = S.fog; U.haze.value = clamp((S.fog - .005) * 90); U.wind.value = day.wet ? 1.7 : day.sky === 'fog' ? .25 : 1; renderer.toneMappingExposure = mix(1.02, 1.3, k);
-  for (const d of [bobby, tyson, cat, ...Object.values(girls)]) if (d) { d.dog.shared.rim.value.copy(U.sunCol.value).multiplyScalar(.55 * mix(1, .4, k)); d.dog.shared.wet.value = day.wet || 0; }
+  for (const d of [bobby, tyson, cat, mons, ...Object.values(girls)]) if (d) { d.dog.shared.rim.value.copy(U.sunCol.value).multiplyScalar(.55 * mix(1, .4, k)); d.dog.shared.wet.value = day.wet || 0; }
 }
 
 /* ---------- screens ---------- */
@@ -223,12 +241,12 @@ const focusGame = () => { window.focus(); renderer.domElement.focus({ preventScr
 function stage(day) { // set the scene for one evening
   W.resetLit(); for (const m of signs) { scene.remove(m); m.material.dispose(); m.geometry.dispose(); } signs = []; prints.clear();
   U.snow.value = day.snow || 0; U.wet.value = day.wet || 0; falling.rain.visible = !!day.wet; falling.snow.visible = !!day.snow; prints.m.material.opacity = day.snow ? .5 : day.wet ? .22 : .1; snd.rain(day.wet || 0);
-  for (const s of W.spots) { s.need = 0; s.found = 0; s.mail = null; } for (const g of Object.values(girls)) g.dog.group.visible = false; tyson.dog.group.visible = false; cat.dog.group.visible = false; cat.mode = 'away'; bobby.dog.plaster.visible = false; for (const s of sausages) { s.on = 0; s.g.visible = false; } bobby.dog.group.visible = true;
+  for (const s of W.spots) { s.need = 0; s.found = 0; s.mail = null; } for (const g of Object.values(girls)) g.dog.group.visible = false; tyson.dog.group.visible = false; mons.dog.group.visible = false; cat.dog.group.visible = false; cat.mode = 'away'; bobby.dog.plaster.visible = false; for (const s of sausages) { s.on = 0; s.g.visible = false; } bobby.dog.group.visible = true;
   reach ||= flood([{ x: -20, z: -20 }]);
 }
 function begin() {
   const day = DAYS[G.day]; stage(day); const p = ringPoint(3, -4.3);
-  G = { mode: 'play', day: G.day, D: day, left: day.time, bladder: 100, love: 0, sniff: 0, camYaw: Math.PI / 2, marks: 0, perfect: 0, swoons: 0, extra: 0, safe: 4, brain: 0, trail: null, mailT: 0, t: 0, hint: 0, bark: 0, tyT: 9, shakeT: 0 };
+  G = { mode: 'play', day: G.day, D: day, left: day.time, bladder: 100, love: 0, sniff: 0, camYaw: Math.PI / 2, marks: 0, perfect: 0, swoons: 0, hellos: 0, tug: 0, extra: 0, safe: 4, brain: 0, trail: null, mailT: 0, t: 0, hint: 0, bark: 0, tyT: 9, shakeT: 0 };
   Object.assign(bobby, { x: -23.4, z: -19.6, h: Math.PI / 2, sp: 0 }); push(bobby, .28);
   // tonight's letters: spread out, a mix of posts and trees
   const pool = [...W.spots].filter(s => Math.hypot(s.x - bobby.x, s.z - bobby.z) > 5).sort(() => Math.random() - .5), pickd = [], letters = [...MAIL].sort(() => Math.random() - .5);
@@ -236,6 +254,7 @@ function begin() {
   else pickd.push(...W.spots); pickd.forEach((s, i) => { s.need = 1; s.mail = letters[i % letters.length]; }); G.need = pickd;
   day.ladies.forEach(b => { const g = girls[b], q = freeSpot(24, bobby.x, bobby.z); Object.assign(g, { x: q.x, z: q.z, h: 0, sp: 0, mode: 'walk', path: [], cool: 0, seen: 0, D: LADY[b] }); g.dog.group.visible = true; }); G.girls = day.ladies.map(b => girls[b]);
   if (day.rival) { const q = freeSpot(30, bobby.x, bobby.z); Object.assign(tyson, { x: q.x, z: q.z, h: 0, sp: 0, mode: 'idle', path: [], t: 6 }); tyson.dog.group.visible = true; }
+  { const q = freeSpot(24, bobby.x, bobby.z); Object.assign(mons, { x: q.x, z: q.z, h: 0, sp: 0, mode: 'walk', path: [], cool: G.day ? 5 : 15, charmed: 0, idle: 0, met: 0, post: null }); mons.dog.group.visible = true; }
   Object.assign(cat, { mode: 'away', t: G.day ? 22 : 30, nerve: 1, path: [], sp: 0, met: 0 }); G.scratched = 0; G.sore = 0; G.spray = null;
   sausages.forEach((s, i) => { if (i < (G.day ? 3 : 2)) { const q = freeSpot(12, bobby.x, bobby.z); s.x = q.x + rand(-.2, .2); s.z = q.z + rand(-.2, .2); s.on = 1; s.g.visible = true; } });
   $('posts').innerHTML = day.free ? '' : pickd.map(s => s.type === 'lamp' ? '<svg viewBox="0 0 26 34"><path d="M8 3h10l2 10H6zM11.500 13h3v15h-3zM8 28h10v4H8z"/></svg>' : '<svg viewBox="0 0 26 34"><path d="M13 1C5 4 1 11 4 17c2 4 5 5 7.500 5v10h3V22c3 0 6-1 7.500-5C25 11 21 4 13 1z"/></svg>').join(''); $('clock').style.display = day.free ? 'none' : ''; hudPosts();
@@ -248,15 +267,15 @@ function mail(who, txt, time = 5) { $('mail').children[0].textContent = say(who)
 
 function finish(won) {
   G.mode = won ? 'won' : 'lost'; G.t = 0; snd.mood.playing = false; snd.mood.love = 0; snd.play(won ? 'win' : 'lost'); $('mail').classList.remove('on'); $('love').style.opacity = 0; show('card'); for (const i of ['tip', 'ring']) $(i).style.display = 'none';
-  const d = G.D, early = G.left / d.time; let paws = won ? 1 + (early > .4) + (G.swoons === 0 && !G.scratched) : 0, next = G.day + 1;
+  const d = G.D, early = (G.doneAt ?? G.left) / d.time; let paws = won ? 1 + (early > .4) + (G.swoons === 0 && !G.scratched) : 0, next = G.day + 1;
   if (won) { save.paws[G.day] = Math.max(save.paws[G.day] || 0, paws); save.open = Math.max(save.open, Math.min(next, 5)); store(); }
   const last = G.day === 4;
   const times = n => n > 1 ? tr('{0} times', n) : tr(n ? 'Once' : 'Not once'), row = (a, b) => `<li>${tr(a)}<b>${b}</b></li>`, open2 = G.need.length - G.done;
   const buttons = go => `<div class="two"><button class="go" id="ok">${tr(go)}</button><button class="txt" id="home">${tr('Back to the start')}</button></div>`;
   $('sheet').innerHTML = won ? `<h2>${tr(last ? 'The whole street' : any(['Good boy', 'Message sent', 'What a nose']))}</h2><div class="paws">${[1, 2, 3].map(i => PAW.replace('CLS', i <= paws ? 'y' : '')).join('')}</div>
     <p>${tr(last ? 'Five evenings, and there is not a post left in the neighbourhood that does not say Bobby. Dinner is served, and there is something extra in the bowl.' : 'Home before the food got cold. Every post says Bobby, and everybody will read it in the morning.')}</p>
-    <ul>${row('Everything answered', tr('{0} of {1}', G.need.length, G.need.length))}${row('Home with daylight to spare', tr(early > .4 ? 'Yes' : 'Only just'))}${row('Went soft at the knees', times(G.swoons))}${row('Scratched by the Evil Cat', times(G.scratched))}${row('Perfect aim', G.perfect)}</ul>${buttons(next > 4 ? 'Weekend stroll' : 'On to ' + DAYS[next].name)}`
-    : `<h2>${tr('Dinner went cold')}</h2><p>${open2 === 1 ? tr('The sun set with one message still unanswered.') : tr('The sun set with {0} messages still unanswered.', open2)} ${G.swoons > 1 ? tr('It may have something to do with the {0} times you stopped to gaze at someone.', G.swoons) : tr(G.swoons ? 'It may have something to do with the time you stopped to gaze at someone.' : 'Follow the scent sooner, and run between the posts.')}</p>${buttons(`Try ${d.name} again`)}`;
+    <ul>${row('Everything answered', tr('{0} of {1}', G.need.length, G.need.length))}${row('Home with daylight to spare', tr(early > .4 ? 'Yes' : 'Only just'))}${row('Went soft at the knees', times(G.swoons))}${row('Stopped to say hi to Mons', times(G.hellos))}${row('Scratched by the Evil Cat', times(G.scratched))}${row('Perfect aim', G.perfect)}</ul>${buttons(next > 4 ? 'Weekend stroll' : 'On to ' + DAYS[next].name)}`
+    : `<h2>${tr('Dinner went cold')}</h2><p>${!open2 ? tr('Every message was answered, but you did not make it home to the bowl in time.') : open2 === 1 ? tr('The sun set with one message still unanswered.') : tr('The sun set with {0} messages still unanswered.', open2)} ${G.swoons > 1 ? tr('It may have something to do with the {0} times you stopped to gaze at someone.', G.swoons) : tr(G.swoons ? 'It may have something to do with the time you stopped to gaze at someone.' : G.hellos ? 'Mons sends his love. He thought it was a lovely evening.' : 'Follow the scent sooner, and run between the posts.')}</p>${buttons(`Try ${d.name} again`)}`;
   const D = G.day; $('ok').onclick = () => { G.day = won ? Math.min(D + 1, 5) : D; won ? intro() : begin(); }; $('home').onclick = () => title();
 }
 function pause() { if (G.mode === 'play') { G.mode = 'pause'; snd.mood.playing = false; $('sheet').innerHTML = `<h2>${tr('Sit. Stay.')}</h2><p>${tr('{0} is waiting for you.', tr(G.D.name))}</p><div class="two"><button class="go" id="ok">${tr('Carry on')}</button><button class="txt" id="again">${tr('Start the evening again')}</button><button class="txt" id="home">${tr('Back to the start')}</button></div>`; show('card'); $('ok').onclick = pause; $('again').onclick = begin; $('home').onclick = title; } else if (G.mode === 'pause') { G.mode = 'play'; snd.mood.playing = true; show(null); focusGame(); } }
@@ -280,6 +299,7 @@ if (matchMedia('(pointer:coarse)').matches) { const T = $('touch'); let id = nul
 function press(c) {
   if (G.smit) { const s = c === 'ArrowLeft' || c === 'KeyA' ? -1 : c === 'ArrowRight' || c === 'KeyD' ? 1 : 0; if (s && s !== G.smit.last) { G.smit.last = s; G.smit.n++; G.shakeT = .25; snd.play('tap'); } return; }
   if (c === 'KeyB' && G.bark <= 0 && !G.mark && !G.spray) { const foe = catNear(9.5); G.bark = foe ? .27 : .9; G.barkT = .32; if (foe) scare(); snd.play('bark'); for (const g of G.girls) if (Math.hypot(g.x - bobby.x, g.z - bobby.z) < 26 && g.cool <= 0 && g.mode === 'walk') { g.path = route(flood([bobby]), g.x, g.z); g.call = 1; }
+    if (monsNear(9) && mons.charmed <= 0) { mons.charmed = 4; if (!foe) { snd.play('mew'); toast('Mons is charmed', 'He takes barking as a compliment. Now run!'); } }
     if (G.D.rival && Math.hypot(tyson.x - bobby.x, tyson.z - bobby.z) < 11) { tyson.mode = 'flee'; tyson.t = 13; const q = freeSpot(32, bobby.x, bobby.z); tyson.path = route(flood([q]), tyson.x, tyson.z); snd.play('yap'); toast('Off you go, Tyson'); } }
   if (c === 'KeyE' && !G.mark && !G.spray) catNear(3.6) ? startSpray() : startMark();
 }
@@ -312,15 +332,15 @@ function endMark(t, broken) {
   snd.play(perfect ? 'perfect' : 'good'); if (s.need && !G.D.free) mail('Bobby, field spaniel', any(REPLY), 3); $('mail').classList.toggle('on', s.need && !G.D.free); G.happy = 1.2;
   for (let i = 0; i < 26; i++) { const a = Math.random() * 6.3, R = rand(.2, s.type === 'tree' ? 1.8 : .4); p0.set(s.x + Math.cos(a) * R, s.type === 'tree' ? rand(3, 5.5) : rand(3.2, 3.8), s.z + Math.sin(a) * R); v0.set(Math.cos(a) * .4, rand(-.7, -.2), Math.sin(a) * .4); if (s.type === 'tree') bits.add(p0, v0, rand(2.5, 5), .13, -.12, COL.gold, 3); else glow.add(p0, v0, rand(1, 2), .2, 0, COL.trail, 0); }
   hudPosts(); const left = G.need.filter(q => !q.lit).length; if (!s.need) G.extra++;
-  if (!left) { G.over = 1.1; if (cat.mode !== 'away') { cat.mode = 'flee'; cat.dog.group.visible = catDist() < 6; } } else if (G.D.free) toast(perfect ? 'Perfect aim' : 'Signed'); else if (!s.need) toast(perfect ? 'Perfect aim' : 'Nice tree', 'But nobody had written here'); else toast(perfect ? 'Perfect aim' : any(['Signed', 'Answered', 'Delivered']), perfect ? 'Six more seconds of daylight' : left === 1 ? 'One left' : ['{0} to go', left]);
+  if (!left && !G.homing) goHome(); else if (G.D.free) toast(perfect ? 'Perfect aim' : 'Signed'); else if (!s.need) toast(perfect ? 'Perfect aim' : 'Nice tree', 'But nobody had written here'); else toast(perfect ? 'Perfect aim' : any(['Signed', 'Answered', 'Delivered']), perfect ? 'Six more seconds of daylight' : left === 1 ? 'One left' : ['{0} to go', left]);
   G.trail = null;
 }
 
 /* ---------- scent ---------- */
 
-function sniffing(dt) {
-  if (!G.trail || (G.trailT -= dt) < 0) { G.trailT = 1.2; const n = G.need.filter(s => !s.lit); if (n.length) { const f = flood(n); G.trail = route(f, bobby.x, bobby.z, 30); const e = G.trail.at(-1); let b = null, d = 3; for (const s of n) { const q = Math.hypot(s.x - e[0], s.z - e[1]); if (q < d) { d = q; b = s; } } G.trail[0] = null; if (b) G.trail.push([b.x, b.z]); } }
-  if ((G.snT = (G.snT || 0) - dt) < 0) { G.snT = .42; snd.play('sniff'); }
+function sniffing(dt, quiet) { // quiet: the smell of dinner needs no sniffing
+  if (!G.trail || (G.trailT -= dt) < 0) { G.trailT = 1.2; const n = G.homing ? [W.home] : G.need.filter(s => !s.lit); if (n.length) { const f = flood(n); G.trail = route(f, bobby.x, bobby.z, 30); const e = G.trail.at(-1); let b = null, d = 3; for (const s of n) { const q = Math.hypot(s.x - e[0], s.z - e[1]); if (q < d) { d = q; b = s; } } G.trail[0] = null; if (b) G.trail.push([b.x, b.z]); } }
+  if (!quiet && (G.snT = (G.snT || 0) - dt) < 0) { G.snT = .42; snd.play('sniff'); }
   const life = G.D.wet ? 1.7 : 3.4, nose = bobby.dog.noseWorld(p0), T = [[nose.x, nose.z], ...G.trail.filter(Boolean)];
   G.em = (G.em || 0) + dt * 70; while (G.em > 1 && T.length > 1) { G.em--; const L = T.length - 1, u = Math.pow(Math.random(), .8) * L, i = Math.min(L - 1, u | 0), k = u - i, [ax, az] = T[i], [bx, bz] = T[i + 1], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1; p1.set(mix(ax, bx, k) + rand(-.13, .13), rand(.04, .24), mix(az, bz, k) + rand(-.13, .13)); v0.set(dx / l * .5, .03, dz / l * .5); glow.add(p1, v0, rand(.5, 1) * life, rand(.1, .24), 0, COL.trail, 0); }
   for (const s of G.need) if (!s.lit && Math.random() < dt * 14 && Math.hypot(s.x - bobby.x, s.z - bobby.z) < 11) { const a = U.time.value * 2 + rand(0, 1); p1.set(s.x + Math.cos(a) * (s.r + .25), rand(.1, .3), s.z + Math.sin(a) * (s.r + .25)); v0.set(0, .45, 0); glow.add(p1, v0, 2.4, .26, 0, COL.trail, 0); }
@@ -340,7 +360,7 @@ function ladies(dt) {
   for (const g of G.girls) {
     const dx = bobby.x - g.x, dz = bobby.z - g.z, d = Math.hypot(dx, dz), D = g.D; g.cool -= dt; const sees = d < D.range && g.cool <= 0 && clear(g.x, g.z, bobby.x, bobby.z, 1); g.st.lookX = 0;
     if (G.smit?.g === g) { go(g, 0, Math.atan2(dx, dz), dt); g.st = { wag: 1, happy: .8, lookY: .1 }; continue; }
-    if (sees && !busy) {
+    if (sees && !busy && !G.smit?.hi) {
       g.mode = 'flirt'; if (!g.seen) { g.seen = 1; mail(['{0}', `${D.name}, ${tr({ poodle: 'poodle', dachs: 'dachshund', setter: 'setter', samoyed: 'samoyed' }[g.breed])}`], ['{0}', tr(D.line) + '.'], 3); }
       if (d > 1.35) { if (clear(g.x, g.z, bobby.x, bobby.z)) go(g, D.chase * (d < 3 ? .75 : 1), Math.atan2(dx, dz), dt); else { if ((g.rp = (g.rp || 0) - dt) < 0) { g.rp = .8; g.path = route(flood([bobby]), g.x, g.z).slice(1); } follow(g, D.chase, dt); } } else go(g, 0, Math.atan2(dx, dz), dt);
       g.st = { wag: 1, happy: .7 }; const near = clamp(1 - (d - 1) / 6.2); if (near > 0) { const r = D.pull * (.25 + near * 1.15); worst += r; if (r > pull) { pull = r; who = g; } }
@@ -354,14 +374,48 @@ function ladies(dt) {
 function smitten(dt) {
   const s = G.smit, g = s.g; s.t += dt; go(bobby, 0, Math.atan2(g.x - bobby.x, g.z - bobby.z), dt); if (Math.random() < dt * 14) { p1.set(bobby.x + rand(-.25, .25), rand(.7, .95), bobby.z + rand(-.25, .25)); bits.add(p1, V(rand(-.2, .2), rand(.4, .8), rand(-.2, .2)), 1.8, rand(.08, .17), 0, COL.heart, 1); }
   G.shakeT -= dt; bobby.st = { sit: 1, happy: 1, wag: 1, lookY: .1, shake: G.shakeT > 0 ? .55 : 0 }; G.love = clamp(1 - s.n / 12);
-  if (s.n >= 12 || s.t > 7) { G.smit = null; G.love = 0; G.safe = 5; G.shake = .7; snd.play('shake'); g.cool = 9; g.mode = 'walk'; const q = freeSpot(22, bobby.x, bobby.z); g.path = route(flood([q]), g.x, g.z).slice(1); toast('Right. Work.'); }
+  if (s.n >= 12 || s.t > 7) { G.smit = null; G.love = 0; G.safe = 5; G.shake = .7; snd.play('shake'); g.cool = s.hi ? 20 : 9; g.mode = 'walk'; const q = freeSpot(22, bobby.x, bobby.z); g.path = route(flood([q]), g.x, g.z).slice(1); if (s.hi) { g.idle = 2; g.post = null; } toast('Right. Work.'); }
 }
 function rival(dt) {
   const a = tyson; a.t -= dt; a.st = { wag: .6 };
   if (a.mode === 'flee') { if (!follow(a, 5.4, dt) || a.t < 0) { a.mode = 'idle'; a.t = 5; } return; }
   if (a.mode === 'write') { const s = a.goal; go(a, 0, a.wh, dt); a.st = { lift: a.side }; if (Math.random() < .5) { const n = V(a.x - s.x, 0, a.z - s.z).normalize(); p1.set(s.x + n.x * (s.r + .2), .25, s.z + n.z * (s.r + .2)); bits.add(p1, V(-n.x * 1.2, .8, -n.z * 1.2), .2, .02, -9, COL.pee, 2); } if (a.t < 0) { if (s.lit) { W.setLit(s, 0); if (s.sign) { scene.remove(s.sign); s.sign = null; } G.marks--; G.trail = null; hudPosts(); snd.play('yap'); toast('Tyson!', 'He has written over one of yours. Bark at him (B).'); } a.mode = 'idle'; a.t = 14; } return; }
   if (a.mode === 'go') { if (!a.goal.lit) { a.mode = 'idle'; a.t = 3; return; } const d = Math.hypot(a.goal.x - a.x, a.goal.z - a.z); if (d < 1.1 + a.goal.r) { a.mode = 'write'; a.t = 3.4; const nx = (a.x - a.goal.x) / d, nz = (a.z - a.goal.z) / d; a.wh = Math.atan2(nz, -nx); a.side = (Math.cos(a.wh) * -nx - Math.sin(a.wh) * -nz) > 0 ? 1 : -1; } else if (!follow(a, 2.7, dt)) { a.mode = 'idle'; a.t = 3; } return; }
-  if (a.t < 0 && !G.over) { const m = G.need.filter(s => s.lit); if (m.length > 1) { a.goal = any(m); a.path = route(flood([a.goal]), a.x, a.z).slice(1); a.mode = 'go'; return; } a.t = 4; const q = freeSpot(8, a.x, a.z); a.path = route(flood([q]), a.x, a.z).slice(1); } follow(a, 2.2, dt); if (!a.path.length) a.st = { sniff: 1, wag: 1 };
+  if (a.t < 0 && !G.over) { const m = G.need.filter(s => s.lit); if (m.length > 1 && !G.homing) { a.goal = any(m); a.path = route(flood([a.goal]), a.x, a.z).slice(1); a.mode = 'go'; return; } a.t = 4; const q = freeSpot(8, a.x, a.z); a.path = route(flood([q]), a.x, a.z).slice(1); } follow(a, 2.2, dt); if (!a.path.length) a.st = { sniff: 1, wag: 1 };
+}
+
+/* ---------- Mons ---------- */
+
+// The grey cat with the white chest. He takes himself for one of the ladies, and Bobby for his sweetheart.
+// Bobby would love to say hi. That is the trouble: time flies when he does.
+const HELLO = ['Hello, handsome. It is me, Miss Mons.', 'I have washed my whiskers for you. All of them.', 'Are we engaged? I have told everyone we are engaged.', 'I was in love with a lamp post for a while. I thought it was you.', 'Do you like my collar? The other girls are so jealous.', 'I came out to tell you something. It was not important. How are you?'];
+const monsNear = d => mons.dog.group.visible && Math.hypot(mons.x - bobby.x, mons.z - bobby.z) < d;
+function hearts(a, dt, n) { if (Math.random() < dt * n) { p1.set(a.x + rand(-.2, .2), rand(.4, .7), a.z + rand(-.2, .2)); bits.add(p1, V(rand(-.2, .2), rand(.25, .5), rand(-.2, .2)), 1.8, rand(.06, .12), 0, COL.heart, 1); } }
+function admirer(dt) {
+  const a = mons, dx = bobby.x - a.x, dz = bobby.z - a.z, d = Math.hypot(dx, dz), h = Math.atan2(dx, dz); a.cool -= dt; a.charmed -= dt; a.st = {}; G.tug = 0;
+  if (G.sniff > .5 && d < 24 && Math.random() < dt * 9) { p1.set(a.x + rand(-.3, .3), rand(.1, .6), a.z + rand(-.3, .3)); glow.add(p1, V(rand(-.2, .2), .25, rand(-.2, .2)), 2.4, .32, 0, COL.lady, 0); }
+  if (G.smit?.g === a) { go(a, 0, h, dt); a.st = { sit: 1, happy: 1, wag: .3, lookY: .25 }; hearts(a, dt, 6); if ((a.purr = (a.purr || 0) - dt) < 0) { a.purr = .5; snd.play('purr'); } return; }
+  if (a.charmed > 0) { go(a, 0, h, dt); a.st = { sit: 1, happy: 1, lookY: .3 }; hearts(a, dt, 7); return; }
+  if (d < 11 && a.cool <= 0 && G.safe <= 0 && G.brain <= 0 && !G.smit && (a.mode === 'love' || clear(a.x, a.z, bobby.x, bobby.z, 1))) {
+    if (a.mode !== 'love') { a.mode = 'love'; a.path = []; a.rp = 0; snd.play('mew'); if (!a.met++) mail('Mons, cat', 'Thinks he is one of the ladies. Thinks you are the one.', 4); }
+    hearts(a, dt, 4); a.st = { wag: .3, happy: .4 };
+    if (G.mark || G.spray) { if (d < 2) { go(a, 0, h, dt); a.st.sit = 1; return; } } // he would never interrupt
+    else if (d < 1.15) { hello(); return; }
+    else if (d < 6) G.tug = clamp(1 - (d - 1) / 5);
+    if (clear(a.x, a.z, bobby.x, bobby.z)) go(a, 2.7, h, dt); else { if ((a.rp -= dt) < 0) { a.rp = .8; a.path = route(flood([bobby]), a.x, a.z).slice(1); } follow(a, 2.7, dt); }
+    return;
+  }
+  if (a.mode === 'love') { a.mode = 'walk'; a.path = []; a.post = null; }
+  if (follow(a, a.cool <= 0 ? 2.4 : 1.4, dt)) { a.st = { wag: .2 }; return; }
+  if ((a.idle -= dt) < 0) { // off to look for Bobby. Lamp posts are easily mistaken for him
+    a.idle = rand(2, 4); const seek = a.cool <= 0 && Math.random() < .75, near = W.spots.filter(s => s.type === 'lamp' && Math.hypot(s.x - a.x, s.z - a.z) < 22 && s !== a.post); a.post = !seek && near.length && Math.random() < .6 ? any(near) : null;
+    const q = a.post || (seek ? { x: bobby.x, z: bobby.z } : Math.random() < .5 ? freeSpot(6, bobby.x + rand(-9, 9), bobby.z) : freeSpot(12, a.x, a.z)); a.path = route(flood([q]), a.x, a.z).slice(1);
+  }
+  if (a.post && Math.hypot(a.post.x - a.x, a.post.z - a.z) < 2.5) { go(a, 0, Math.atan2(a.post.x - a.x, a.post.z - a.z), dt); a.st = { sit: 1, happy: .8, lookY: .5 }; hearts(a, dt, 3); } else a.st = { sit: 1, lookX: Math.sin(U.time.value * .7) * .7 };
+}
+function hello() {
+  G.smit = { g: mons, n: 0, t: 0, last: 0, hi: 1 }; G.hellos++; G.tug = 0; snd.play('mew'); mail('Mons, cat', any(HELLO), 5);
+  toast('Oh, hi Mons!', G.D.free ? 'Tap left and right to get away' : 'Time flies in his company. Tap left and right to get away');
 }
 
 /* ---------- the Evil Cat ---------- */
@@ -425,8 +479,9 @@ function walkBobby(dt) {
   let sp = 0, h = bobby.h; if (m > .15) { const y = G.camYaw; const fx = Math.sin(y) * u - Math.cos(y) * r, fz = Math.cos(y) * u + Math.sin(y) * r; h = Math.atan2(fx, fz); sp = (sn ? 1.75 : run ? 6.5 : 3.3) * Math.min(1, m) * (G.brain > 0 ? 1.18 : 1); }
   bobby.sp = mix(bobby.sp, sp, ease(sp > bobby.sp ? 5 : 8, dt)); const d = angDiff(h, bobby.h), rate = run ? 5.2 : 6.5; bobby.h += clamp(d * 8, -rate, rate) * dt; bobby.turn = mix(bobby.turn, clamp(d * 1.4, -1, 1), ease(8, dt));
   let vx = Math.sin(bobby.h) * bobby.sp, vz = Math.cos(bobby.h) * bobby.sp; if (G.who && G.love > .15) { const g = G.who, L = Math.hypot(g.x - bobby.x, g.z - bobby.z); if (L > 1.2) { vx += (g.x - bobby.x) / L * G.love * 1.5; vz += (g.z - bobby.z) / L * G.love * 1.5; } bobby.st.lookX = clamp(angDiff(Math.atan2(g.x - bobby.x, g.z - bobby.z), bobby.h), -1, 1) * G.love; bobby.st.happy = Math.max(bobby.st.happy, G.love * .8); bobby.st.wag = 1; }
+  if (G.tug > 0) { const L = Math.hypot(mons.x - bobby.x, mons.z - bobby.z) || 1; vx += (mons.x - bobby.x) / L * G.tug * 1.3; vz += (mons.z - bobby.z) / L * G.tug * 1.3; bobby.st.lookX = clamp(angDiff(Math.atan2(mons.x - bobby.x, mons.z - bobby.z), bobby.h), -1, 1) * G.tug; bobby.st.wag = 1; } // he does want to say hi
   bobby.x += vx * dt; bobby.z += vz * dt; push(bobby, .27);
-  for (const g of [...G.girls, ...(G.D.rival ? [tyson] : []), ...(cat.dog.group.visible ? [cat] : [])]) { const dx = bobby.x - g.x, dz = bobby.z - g.z, q = Math.hypot(dx, dz) || 1; if (q < .55) { bobby.x = g.x + dx / q * .55; bobby.z = g.z + dz / q * .55; } }
+  for (const g of [...G.girls, mons, ...(G.D.rival ? [tyson] : []), ...(cat.dog.group.visible ? [cat] : [])]) { const dx = bobby.x - g.x, dz = bobby.z - g.z, q = Math.hypot(dx, dz) || 1; if (q < .55) { bobby.x = g.x + dx / q * .55; bobby.z = g.z + dz / q * .55; } }
   const mw = W.mower, mx = bobby.x - mw.group.position.x, mz = bobby.z - mw.group.position.z, ml = Math.hypot(mx, mz); if (ml < .62) { bobby.x = mw.group.position.x + mx / ml * .62; bobby.z = mw.group.position.z + mz / ml * .62; if (mw.upset <= 0) { mw.upset = 1.6; snd.play('beep'); mail('Robot mower', 'OBSTACLE: DOG. PLEASE REMOVE DOG.', 3); } }
   if (sn) sniffing(dt);
   G.wet = null; for (const w of W.water) if (Math.hypot(w.x - bobby.x, w.z - bobby.z) < w.r + .35) G.wet = w; if (G.wet && bobby.sp < .5 && G.bladder < 100 && !sn) { bobby.st.drink = 1; bobby.h += angDiff(Math.atan2(G.wet.x - bobby.x, G.wet.z - bobby.z), bobby.h) * ease(4, dt); G.bladder = Math.min(100, G.bladder + dt * 34); if ((G.lap = (G.lap || 0) - dt) < 0) { G.lap = .22; snd.play('lap'); const n = bobby.dog.noseWorld(p0); for (let i = 0; i < 3; i++) bits.add(n, V(rand(-.4, .4), rand(.4, 1), rand(-.4, .4)), .4, .016, -9, COL.water, 2); } }
@@ -465,13 +520,14 @@ const pj = V(), toScreen = (x, y, z) => { pj.set(x, y, z).project(cam); return p
 const RINGL = 2 * Math.PI * 38; $('gold').style.strokeDasharray = `${RINGL * .22} ${RINGL}`; $('gold').setAttribute('transform', `rotate(${-90 + 360 * .66} 48 48)`);
 function hud(dt) {
   const d = G.D; $('lvl').setAttribute('y', 78 - G.bladder * .74); $('ttext').textContent = G.brain > 0 ? tr('Thinking about sausage') : G.bladder < 20 ? tr('Needs a drink') : '';
-  if (!d.free) { const k = 1 - G.left / d.time, a = Math.PI * (.06 + .94 * k); $('sun').setAttribute('cx', 60 - Math.cos(a) * 48); $('sun').setAttribute('cy', 46 - Math.sin(a) * 42); $('clock').classList.toggle('late', G.left < 25); $('ctext').textContent = G.left < 25 ? tr('{0} seconds', Math.ceil(G.left)) : tr(k > .6 ? 'Nearly dinner' : 'Until dinner'); }
+  if (!d.free) { const k = 1 - G.left / d.time, a = Math.PI * (.06 + .94 * k); $('sun').setAttribute('cx', 60 - Math.cos(a) * 48); $('sun').setAttribute('cy', 46 - Math.sin(a) * 42); $('clock').classList.toggle('late', G.left < 25); $('ctext').textContent = G.left < 25 ? tr('{0} seconds', Math.ceil(G.left)) : tr(G.homing ? 'Home to dinner' : k > .6 ? 'Nearly dinner' : 'Until dinner'); }
   const L = $('love'); L.style.opacity = G.love > .04 ? 1 : 0; L.firstElementChild.firstChild.style.width = G.love * 100 + '%'; $('lname').textContent = G.smit ? tr('Left, right, left, right!') : G.lastWho ? tr('Get away from {0}', G.lastWho.D.name) : '';
   const cd2 = catDist(), hunt = cat.mode === 'prowl' || cat.mode === 'strike'; $('cat').style.opacity = hunt ? 1 : 0; if (hunt) { $('cat').firstElementChild.firstChild.style.width = clamp(cat.nerve) * 100 + '%'; const w = angDiff(Math.atan2(cat.x - bobby.x, cat.z - bobby.z), G.camYaw), where = Math.abs(w) < .7 ? 'ahead' : Math.abs(w) > 2.3 ? 'behind you' : w > 0 ? 'on your left' : 'on your right'; $('cname').textContent = tr(`Evil Cat, ${where}`); }
   const tip = $('tip'), ring = $('ring'); let text = '', p = null;
   if (G.mark) { p = toScreen(G.mark.s.x, 1.15, G.mark.s.z); if (p) { ring.style.display = 'block'; ring.style.transform = `translate(${p[0] - 48}px,${p[1] - 48}px)`; $('fill').style.strokeDasharray = `${RINGL * clamp(G.mark.t)} ${RINGL}`; } } else { ring.style.display = 'none';
     const s = !G.smit && nearSpot(); if (G.spray) { } else if (!G.smit && hunt && cd2 < 6) { p = toScreen(cat.x, .95, cat.z) || toScreen(bobby.x, 1.1, bobby.z); text = '<kbd>B</kbd> <kbd>B</kbd> <kbd>B</kbd>' + (G.bladder >= 9 ? ` ${tr('or hold')} <kbd>E</kbd>` : ''); } else if (s) { if (s.need && !s.found && !d.free) { s.found = 1; mail(s.mail[0], s.mail[1], 6); } text = `${tr('Hold')} <kbd>E</kbd>`; p = toScreen(s.x, 1.2, s.z); if (!s.need) text += ` <span style="font-weight:500">${tr('just for fun')}</span>`; }
     else if (!G.smit && G.t < 14 && G.sniff < .5 && G.day === 0 && G.t > 3 && !G.done) { text = `${tr('Hold')} <kbd>${tr('Space')}</kbd> ${tr('to sniff')}`; p = toScreen(bobby.x, 1.05, bobby.z); } }
+  if (!text && G.homing && !G.smit && !G.mark && !G.fed && (p = toScreen(W.home.x, .9, W.home.z))) text = tr('Dinner!');
   if (text && p) { if (tip.innerHTML !== text && tip.dataset.t !== text) { tip.innerHTML = text; tip.dataset.t = text; } tip.style.display = 'block'; tip.style.transform = `translate(${p[0]}px,${p[1]}px) translate(-50%,-100%)`; } else tip.style.display = 'none';
   if (G.mailT > 0 && (G.mailT -= dt) <= 0) $('mail').classList.remove('on');
 }
@@ -480,28 +536,29 @@ function hud(dt) {
 
 let last = 0, slow = 0, fine = 0;
 function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; frame(Math.min(.05, Math.max(.001, raw)));
-  if (auto && raw < .5) { if (raw > 1 / 40) slow++; else slow = Math.max(0, slow - .6); if (slow > 45 && quality > .5) { quality = Math.max(.5, quality - .14); slow = 0; size(); if (quality < .75) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; for (const a of [bobby, tyson, cat, ...Object.values(girls)]) a.dog.rig.children.forEach((m, i) => { if (m.isSkinnedMesh && !m.userData.keep && i % 2 === 0 && i > 1) m.visible = false; }); } } } }
+  if (auto && raw < .5) { if (raw > 1 / 40) slow++; else slow = Math.max(0, slow - .6); if (slow > 45 && quality > .5) { quality = Math.max(.5, quality - .14); slow = 0; size(); if (quality < .75) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; for (const a of [bobby, tyson, cat, mons, ...Object.values(girls)]) a.dog.rig.children.forEach((m, i) => { if (m.isSkinnedMesh && !m.userData.keep && i % 2 === 0 && i > 1) m.visible = false; }); } } } }
 function frame(dt) {
   const t = U.time.value + dt; U.time.value = t; G.t += dt;
   if (G.mode === 'title' || G.mode === 'intro') { const c = t % 15; G.barkT = (G.barkT || 0) - dt; bobby.sp = 0; bobby.turn = 0; bobby.st = { wag: .55 + .4 * Math.sin(t * .4), happy: c > 8 && c < 13 ? 1 : .15, lookX: -.3 + Math.sin(t * .5) * .25, lookY: .02, shake: c > 6.4 && c < 7.2 ? 1 : 0, bark: G.barkT > 0 ? Math.abs(Math.sin(G.barkT * 17)) : 0 }; }
   if (G.mode === 'play') {
-    G.safe -= dt; G.brain -= dt; G.bark -= dt; G.barkT -= dt; G.happy = (G.happy || 0) - dt; G.shake = (G.shake || 0) - dt; if (!G.D.free && !G.over) G.left -= dt;
-    if (G.smit) { G.sniff = mix(G.sniff, 0, ease(6, dt)); smitten(dt); } else if (G.mark) { G.sniff = mix(G.sniff, 0, ease(6, dt)); bobby.st = {}; doMark(dt); } else if (G.spray) { G.sniff = mix(G.sniff, 0, ease(6, dt)); doSpray(dt); } else walkBobby(dt);
-    G.sore -= dt; if (!G.over) { evilCat(dt); ladies(dt); if (G.D.rival) rival(dt); } for (const s of sausages) if (s.on) { s.g.position.set(s.x, .24 + Math.sin(t * 2.5 + s.x) * .05, s.z); s.g.rotation.set(.25, t * 1.2, 0); }
-    snd.mood.love = G.smit ? 1 : G.love; snd.mood.hurry = G.left < 25 ? 1 : 0; if (G.left <= 25 && !G.called && !G.D.free) { G.called = 1; snd.play('whistle'); toast('Bobby! Dinner!', 'Twenty-five seconds'); }
+    G.safe -= dt; G.brain -= dt; G.bark -= dt; G.barkT -= dt; G.happy = (G.happy || 0) - dt; G.shake = (G.shake || 0) - dt; if (!G.D.free && !G.over) G.left -= dt * (G.smit?.hi ? 2 : 1);
+    if (G.smit) { G.sniff = mix(G.sniff, 0, ease(6, dt)); smitten(dt); } else if (G.mark) { G.sniff = mix(G.sniff, 0, ease(6, dt)); bobby.st = {}; doMark(dt); } else if (G.spray) { G.sniff = mix(G.sniff, 0, ease(6, dt)); doSpray(dt); } else if (G.fed) { G.sniff = 0; go(bobby, 0, Math.atan2(W.home.x - bobby.x, W.home.z - bobby.z), dt); bobby.st = { drink: 1, wag: 1 }; } else walkBobby(dt);
+    if (G.homing) homing(dt);
+    G.sore -= dt; if (!G.over) { evilCat(dt); ladies(dt); admirer(dt); if (G.D.rival) rival(dt); } for (const s of sausages) if (s.on) { s.g.position.set(s.x, .24 + Math.sin(t * 2.5 + s.x) * .05, s.z); s.g.rotation.set(.25, t * 1.2, 0); }
+    snd.mood.love = G.smit ? (G.smit.hi ? .3 : 1) : G.love; snd.mood.hurry = G.left < 25 ? 1 : 0; if (G.left <= 25 && !G.called && !G.D.free) { G.called = 1; snd.play('whistle'); toast('Bobby! Dinner!', 'Twenty-five seconds'); }
     evening(G.D, G.D.free ? .35 + .35 * Math.sin(t * .02) : 1 - G.left / G.D.time);
     if (G.over && (G.over -= dt) <= 0) { G.over = 1; finish(true); }
     if (G.mode === 'play' && G.left <= 0 && !G.over && !G.mark) finish(false);
   } else if (G.mode === 'won') { bobby.sp = mix(bobby.sp, 0, ease(6, dt)); bobby.st = { sit: 1, happy: 1, wag: 1, lookX: .25, lookY: .15 }; G.sniff = 0; G.love = 0; } else if (G.mode === 'lost') { bobby.sp = 0; bobby.st = { sit: 1, wag: 0, lookY: -.5 }; G.love = 0; G.sniff = 0; }
-  if (G.mode !== 'pause') { place(bobby, dt); for (const g of [...Object.values(girls), tyson, cat]) if (g.dog.group.visible) { if (G.mode !== 'play' || G.over) { g.sp = mix(g.sp, 0, ease(5, dt)); g.turn = 0; } const far = Math.hypot(g.x - cam.position.x, g.z - cam.position.z); g.dog.rig.visible = far < 60; if (far < 60) place(g, dt); } }
+  if (G.mode !== 'pause') { place(bobby, dt); for (const g of [...Object.values(girls), tyson, cat, mons]) if (g.dog.group.visible) { if (G.mode !== 'play' || G.over) { g.sp = mix(g.sp, 0, ease(5, dt)); g.turn = 0; } const far = Math.hypot(g.x - cam.position.x, g.z - cam.position.z); g.dog.rig.visible = far < 60; if (far < 60) place(g, dt); } }
   U.dog.value.set(bobby.x, clamp(bobby.sp / 5), bobby.z); W.update(dt, t, bobby); camera(dt);
   // shadows follow the dog in whole texels so they never shimmer
   const e = 40 / 2048 * 4, sx = Math.round(bobby.x / e) * e, sz = Math.round(bobby.z / e) * e; sun.target.position.set(sx, 0, sz); sun.position.set(sx, 0, sz).addScaledVector(U.sunDir.value.y < .12 ? v0.copy(U.sunDir.value).setY(.12).normalize() : U.sunDir.value, 65);
   falling.rain.material.uniforms.uC.value.copy(cam.position); falling.snow.material.uniforms.uC.value.copy(cam.position); falling.snow.material.uniforms.uP.value = RT.height / 1.1; glow.flush(); bits.flush();
   if (G.mode === 'play') hud(dt);
-  lens.uniforms.uSniff.value = G.sniff || 0; lens.uniforms.uLove.value = G.smit ? 1 : (G.love || 0) * .9; if (draw) render();
+  lens.uniforms.uSniff.value = G.sniff || 0; lens.uniforms.uLove.value = G.smit ? (G.smit.hi ? .3 : 1) : (G.love || 0) * .9; if (draw) render();
 }
 let draw = true;
 function render() { renderer.setRenderTarget(RT); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.render(fscene, fcam); }
 // a handle for the test bench
-if (location.hostname === '127.0.0.1') window.T = { L: tr, speak, missing, DAYS, LADY, MAIL, REPLY, toast, mail, get G() { return G; }, get W() { return W; }, K, press, frame, begin, chooseDay, title, finish, bobby: () => bobby, girls, tyson: () => tyson, cat: () => cat, sausages, flood, route, renderer, set draw(v) { draw = v; }, set auto(v) { auto = v; }, stop() { requestAnimationFrame = () => { }; }, save };
+if (location.hostname === '127.0.0.1') window.T = { L: tr, speak, missing, DAYS, LADY, MAIL, REPLY, toast, mail, get G() { return G; }, get W() { return W; }, K, press, frame, begin, chooseDay, title, finish, bobby: () => bobby, girls, tyson: () => tyson, cat: () => cat, mons: () => mons, sausages, flood, route, renderer, set draw(v) { draw = v; }, set auto(v) { auto = v; }, stop() { requestAnimationFrame = () => { }; }, save };

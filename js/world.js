@@ -242,6 +242,7 @@ export function buildWorld(scene, renderer) {
       } start = e[1];
     }
   };
+  W.home = { x: doors[1][1].x, z: doors[1][0].z + 2.5 }; // Bobby lives in the red house: dinner is served by the steps
   const gates = doors.map(d => [d[1].x, d[1].z]);
   const north = gates.filter(g => g[1] < -26);
   fence(-45, -29.4, -18, -29.4, north); fence(-15, -29.4, 24, -29.4, north, '#f4f1e8'); fence(26, -29.4, 48, -29.4, north);

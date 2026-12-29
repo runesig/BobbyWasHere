@@ -61,6 +61,8 @@ const S = {
   bark: t => { for (const [d, p] of [[0, 1], [.19, 1.1]]) { tone('sawtooth', 330 * p, t + d, .34, .11, { to: 170, lp: 1500 }); tone('square', 520 * p, t + d, .1, .08, { to: 240, lp: 2200 }); hiss(t + d, .22, .07, 1100, .9); } },
   hiss: t => { hiss(t, .3, .55, 5200, .7, { a: .06, to: 3200 }); hiss(t, .12, .5, 2300, 2, { a: .05 }); },
   yowl: t => { for (const [d, f0, f1] of [[0, 430, 720], [.3, 740, 380]]) tone('sawtooth', f0, t + d, .16, .42, { to: f1, lp: 1900, a: .05 }); },
+  mew: t => { tone('triangle', 620, t, .2, .5, { to: 980, a: .06, lp: 2600, glide: .2 }); tone('sawtooth', 640, t + .02, .04, .45, { to: 930, a: .06, lp: 1800 }); },
+  purr: t => { for (let i = 0; i < 9; i++) hiss(t + i * .045, .1, .035, 170, 1.4, { type: 'lowpass' }); },
   scream: t => { tone('sawtooth', 700, t, .22, .4, { to: 1250, lp: 3200, a: .02 }); hiss(t, .2, .35, 4200, .8); },
   scratch: t => { for (const d of [0, .07, .14]) hiss(t + d, .3, .07, 3400, 1.2, { to: 1500 }); },
   yelp: t => { tone('triangle', 900, t + .12, .3, .16, { to: 1500 }); tone('triangle', 1300, t + .3, .22, .3, { to: 700 }); },
