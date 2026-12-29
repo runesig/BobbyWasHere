@@ -58,7 +58,7 @@ const NO = {
   // on the walk
   'Mark whatever you like': 'Marker akkurat hva du vil', '{0} messages to answer before dinner': '{0} meldinger å svare på før middag', '{0} of {1} signed': '{0} av {1} signert',
   'Off you go, Tyson': 'Stikk av, Tyson', 'Tank empty': 'Tom tank', 'Find a water bowl, or the pond': 'Finn en vannskål, eller dammen', 'A dribble': 'Bare en skvett', 'Hold E a little longer': 'Hold inne E litt lenger',
-  'Perfect aim': 'Perfekt sikte', 'Signed': 'Signert', 'Answered': 'Besvart', 'Delivered': 'Levert', 'Nice tree': 'Fint tre', 'But nobody had written here': 'Men ingen hadde skrevet her',
+  'Perfect aim': 'Perfekt sikte', 'Signed': 'Signert', 'Answered': 'Besvart', 'Delivered': 'Levert', 'Nice tree': 'Fint tre', 'But nobody had written here': 'Men ingen hadde markert her',
   'Six more seconds of daylight': 'Seks sekunder ekstra dagslys', 'One left': 'Én igjen', '{0} to go': '{0} igjen',
   'Oh. Hello.': 'Å. Hei, du.', 'Tap left and right to shake it off': 'Trykk venstre og høyre for å riste det av deg', 'Right. Work.': 'Ja vel. På jobb.',
   'Tyson!': 'Tyson!', 'He has written over one of yours. Bark at him (B).': 'Han har skrevet over en av dine. Bjeff på ham (B).',
