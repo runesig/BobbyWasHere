@@ -15,14 +15,14 @@ const BASE = {
   tail: [[0, .47, -.33], [0, .5, -.44], [0, .5, -.55]], tailR: .024,
   coat: '#6b3a20', tip: '#a8663a', points: null, spots: null, eye: '#3a1c0c', nose: '#2c1710',
   fur: { body: .024, ear: .05, chest: .046, belly: .05, leg: .034, tail: .07, face: .007, paw: .012, neck: .034 },
-  freq: 150, curl: 0, wave: 0, muzzleW: 1, legFront: .28, topknot: 0, sun: null, pupil: .6, droop: 0, shells: 12, collar: '#c33', pom: false,
+  freq: 150, curl: 0, wave: 0, muzzleW: 1, legFront: .28, frontPaw: 1, topknot: 0, sun: null, pupil: .6, droop: 0, shells: 12, collar: '#c33', pom: false,
 };
 
 export const BREEDS = {
   bobby: { ...BASE, shells: 26, coat: '#583e32', tip: '#94705a', sun: '#c39a68', collar: null, eye: '#7a5430', pupil: .5, droop: 1, eyeR: .0168, nose: '#4d342c', skull: 1.06, girth: 1.05,
     blaze: { at: [0, .405, .3], r: .05, color: '#f6efe4' },
     tail: [[0, .47, -.33], [0, .51, -.475], [0, .525, -.65]],
-    muzzleW: 1.36, wave: 1, legFront: .13, topknot: .012, locks: 4600, ear: [.026, .152, .074], earDrop: .135, earOut: .104,
+    muzzleW: 1.36, wave: 1, legFront: .13, frontPaw: 1.3, topknot: .012, locks: 4600, ear: [.026, .152, .074], earDrop: .135, earOut: .104,
     fur: { body: .034, ear: .017, chest: .04, belly: .042, leg: .034, tail: .045, face: .004, paw: .02, neck: .038 } },
   poodle: { ...BASE, scale: 1.02, leg: 1.3, len: .84, girth: .78, muzzle: 1.12, neck: 1.25,
     coat: '#cfa98c', tip: '#fff0df', eye: '#1c120c', nose: '#1a1413', curl: 1, freq: 105, pom: true, collar: '#e0457b',
@@ -111,7 +111,7 @@ function plan(b) {
     bone('fu' + n, 'chest', L(x, .35, .16)); bone('fl' + n, 'fu' + n, L(x, .195, .145)); bone('fp' + n, 'fl' + n, L(x, .06, .155));
     cap('fu' + n, 'leg', L(x, .36, .165), L(x, .195, .145), .054 * g, .035, .03);
     cap('fl' + n, 'leg', L(x, .195, .145), L(x, .06, .155), .033, .026, .014);
-    ell('fp' + n, 'paw', V(x, .028, .175 * b.len), V(.034, .027, .046), .014);
+    ell('fp' + n, 'paw', V(x, .028 * b.frontPaw, .175 * b.len + .02 * (b.frontPaw - 1)), V(.034, .027, .046).multiplyScalar(b.frontPaw), .014);
     // hind leg
     bone('hu' + n, 'hips', L(x, .37, -.22)); bone('hl' + n, 'hu' + n, L(x * 1.12, .225, -.175));
     bone('hm' + n, 'hl' + n, L(x * 1.12, .13, -.285)); bone('hp' + n, 'hm' + n, L(x * 1.12, .045, -.275));
