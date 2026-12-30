@@ -21,7 +21,7 @@ const SKY = {
   snow: { a: { top: '#6f93bd', low: '#f3dfdc', sun: '#ffe0c0', cl: '#f4eef0', el: .4, I: 2.6, h: 1.7 }, b: { top: '#141b3c', low: '#5a6699', sun: '#8a93d0', cl: '#525c8c', el: .15, I: .7, h: 1.3 }, fog: .012, cover: .85 },
 };
 const DAYS = [
-  { name: 'Monday', sub: 'Clear evening', n: 5, time: 150, ladies: ['poodle'], sky: 'gold', text: ['Five messages came in today, and every one of them needs an answer. When you are done, run home: dinner is in the bowl outside the red house where you start.', 'Hold Space to put your nose down and follow the golden scent. Hold E at the post, and let go in the pale part of the ring for a perfect aim.', 'And watch your snout. The Evil Cat from no. 4 is out. Bark and keep barking (B), or lift your leg at it (E), as long as there is something left in the tank.', 'The grey cat with the white chest is only Mons. He is in love with you, and you do want to say hi. But he will talk until dinner is cold, so keep away.'] },
+  { name: 'Monday', sub: 'Clear evening', n: 5, time: 150, ladies: ['poodle'], sky: 'gold', text: ['Five messages came in today, and every one of them needs an answer. When you are done, run home: dinner is in the bowl outside the red house where you start. Do not be late, or the other dogs will eat it.', 'Hold Space to put your nose down and follow the golden scent. Hold E at the post, and let go in the pale part of the ring for a perfect aim.', 'And watch your snout. The Evil Cat from no. 4 is out. Bark and keep barking (B), or lift your leg at it (E), as long as there is something left in the tank.', 'The grey cat with the white chest is only Mons. He is in love with you, and you do want to say hi. But he will talk until somebody else has eaten your dinner, so keep away.'] },
   { name: 'Tuesday', sub: 'Pink clouds', n: 6, time: 160, ladies: ['poodle', 'dachs'], sky: 'rose', text: ['Frida the dachshund is out as well. She is small, she is patient, and she will follow you.', 'Keep your distance or run. If your knees go soft, tap left and right to shake it off.'] },
   { name: 'Wednesday', sub: 'Rain', n: 6, time: 165, ladies: ['setter', 'dachs'], sky: 'rain', wet: 1, text: ['Rain washes the scent away, so trails fade quickly.', 'Ronja the setter loves this weather. She is faster than she looks, and she looks fast.'] },
   { name: 'Thursday', sub: 'Fog, and Tyson', n: 7, time: 190, ladies: ['samoyed', 'poodle'], rival: 1, sky: 'fog', text: ['Tyson from number 9 has been let out. He writes over your messages.', 'Press B to bark him off. The ladies will hear it too, so choose your moment.'] },
@@ -184,19 +184,46 @@ function makeSausages() {
 let dinner;
 function makeDinner() { // the bowl outside Bobby's house
   const g = dinner = new THREE.Group(), mat = (c, r = .5) => new THREE.MeshStandardMaterial({ color: c, roughness: r }), add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-  const mat2 = add(new THREE.BoxGeometry(.95, .02, .62), mat('#7a3f1d', .9), 0, .012, 0); mat2.castShadow = false; add(new THREE.CylinderGeometry(.2, .26, .15, 28), mat('#ffd42a', .35), 0, .095, 0); const food = mat('#8a4b25', .8);
-  for (let i = 0; i < 46; i++) { const a = i * 2.4, r = .025 * Math.sqrt(i); add(new THREE.SphereGeometry(.03, 7, 5), food, Math.cos(a) * r, .2 - r * r * 1.6, Math.sin(a) * r); }
+  const mat2 = add(new THREE.BoxGeometry(.95, .02, .62), mat('#7a3f1d', .9), 0, .012, 0); mat2.castShadow = false; add(new THREE.CylinderGeometry(.2, .26, .15, 28), mat('#ffd42a', .35), 0, .095, 0); const food = mat('#8a4b25', .8), bits = []; add(new THREE.CircleGeometry(.175, 28).rotateX(-Math.PI / 2), mat('#a8801a', .6), 0, .172, 0);
+  for (let i = 0; i < 46; i++) { const a = i * 2.4, r = .025 * Math.sqrt(i); bits.push(add(new THREE.SphereGeometry(.03, 7, 5), food, Math.cos(a) * r, .2 - r * r * 1.6, Math.sin(a) * r)); }
   const s = add(new THREE.CapsuleGeometry(.034, .2, 5, 12), mat('#b8432a', .3), 0, .25, 0); s.rotation.set(0, .5, 1.45); g.position.set(W.home.x, 0, W.home.z); scene.add(g);
+  g.level = v => { s.visible = v > .85; bits.forEach((b, i) => { b.visible = i >= (1 - v) * 46; }); }; // how much is left, eaten from the top
 }
 function goHome() { // everything is answered: now the only thing that matters
-  G.homing = 1; G.doneAt = G.left; G.left = Math.max(G.left, 35); G.trail = null; toast('All answered!', 'Now run home. Dinner is in the bowl outside your house');
+  G.homing = 1; G.doneAt = G.left; if (!G.feast) G.left = Math.max(G.left, 35); G.trail = null; toast('All answered!', 'Now run home. Dinner is in the bowl outside your house');
   if (tyson.mode === 'go' || tyson.mode === 'write') { tyson.mode = 'idle'; tyson.t = 5; }
   if (cat.mode !== 'away') { cat.mode = 'flee'; cat.t = 8; const q = freeSpot(26, bobby.x, bobby.z); cat.path = route(flood([q]), cat.x, cat.z).slice(1); }
 }
 function homing(dt) {
   if (Math.random() < dt * 22) { p1.set(W.home.x + rand(-.25, .25), rand(.2, .5), W.home.z + rand(-.25, .25)); glow.add(p1, V(0, rand(.5, 1.1), 0), 2.6, .28, 0, COL.food, 0); }
   if (G.over || G.smit || G.mark || G.spray) return; if (G.sniff < .5) sniffing(dt, 1);
-  if (Math.hypot(W.home.x - bobby.x, W.home.z - bobby.z) < .95) { G.over = 1.9; G.fed = 1; snd.play('eat'); toast('Dinner!'); }
+  if (Math.hypot(W.home.x - bobby.x, W.home.z - bobby.z) < (G.raid.length ? 1.35 : .95)) { for (const a of G.raid) shoo(a); G.over = 1.9; G.fed = 1; snd.play('eat'); toast('Dinner!'); }
+}
+
+// Nobody lets a full bowl go to waste. When the evening is nearly over the other dogs gather round it,
+// when the clock runs out they start eating, and when the bowl is empty the day is lost.
+const names = l => l.map(a => a === tyson ? 'Tyson' : LADY[a.breed].name).reduce((s, n, i) => s + (i < l.length - 1 ? ', ' : ` ${tr('and')} `) + n);
+function startRaid() {
+  const near = [...G.girls].sort((p, q) => Math.hypot(p.x - W.home.x, p.z - W.home.z) - Math.hypot(q.x - W.home.x, q.z - W.home.z));
+  G.raid = [...(G.D.rival ? [tyson] : []), ...near].slice(0, [1, 2, 2, 2, 3][G.day]);
+  G.raid.forEach((a, i) => { const path = route(flood([W.home]), a.x, a.z).slice(1); Object.assign(a, { raid: 1, mode: 'walk', path, rp: 2, flee: 0, near: 0, at: 0, ate: 0, slot: [1.5, -1.5, 2.9][i], pace: clamp(path.length * .58 / 20, 2.4, 6) }); });
+}
+function shoo(a) { a.at = a.near = 0; a.flee = 3; a.path = route(flood([freeSpot(16, W.home.x, W.home.z)]), a.x, a.z).slice(1); }
+function raid(dt) {
+  let n = 0;
+  for (const a of G.raid) {
+    if (G.smit?.g === a) continue; const dx = W.home.x - a.x, dz = W.home.z - a.z, d = Math.hypot(dx, dz), R = .62 * a.dog.breed.scale * Math.max(1, a.dog.breed.len);
+    if (a.flee > 0) { a.flee -= dt; a.st = {}; follow(a, 5.4, dt); if (a.flee <= 0) { a.path = []; a.rp = 0; a.pace = 3.2; } continue; }
+    if (a.at) { go(a, 0, Math.atan2(dx, dz), dt); if (G.feast) { n++; a.ate = 1; a.st = { drink: 1, wag: 1 }; } else a.st = { sit: 1, wag: .8, happy: .6, lookY: -.3 }; continue; }
+    const ex = W.home.x + Math.sin(a.slot) * R - a.x, ez = W.home.z + Math.cos(a.slot) * R - a.z, e = Math.hypot(ex, ez); a.st = { wag: .6, happy: .4 };
+    if (d < 1.7) a.near += dt; if (e < .25 || a.near > 3) { a.at = 1; continue; }
+    if (d < 2.2 && clear(a.x, a.z, W.home.x, W.home.z)) go(a, Math.min(a.pace, .5 + e * 1.6), Math.atan2(ex, ez), dt);
+    else if (!follow(a, a.pace, dt) && (a.rp -= dt) < 0) { a.rp = .8; a.path = route(flood([W.home]), a.x, a.z).slice(1); }
+  }
+  if (!n || G.over) return;
+  if (!G.told) { G.told = 1; toast('Your dinner!', 'Somebody is eating it. Run home, and bark (B)!'); }
+  G.food = Math.max(0, G.food - dt * n / (G.raid.length * 10)); dinner.level(G.food);
+  if ((G.munch = (G.munch || 0) - dt) < 0) { G.munch = .7; if (Math.hypot(W.home.x - bobby.x, W.home.z - bobby.z) < 18) snd.play('eat'); }
 }
 function weatherFall() {
   const mk = (n, snow) => { const g = new THREE.BufferGeometry(), p = [], e = []; for (let i = 0; i < n; i++) { const a = [Math.random(), Math.random(), Math.random()]; p.push(...a); e.push(0); if (!snow) { p.push(...a); e.push(1); } } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('e', new THREE.Float32BufferAttribute(e, 1));
@@ -239,14 +266,14 @@ $('lang').onclick = e => { const l = e.target.closest('button')?.dataset.l; if (
 const focusGame = () => { window.focus(); renderer.domElement.focus({ preventScroll: true }); };
 
 function stage(day) { // set the scene for one evening
-  W.resetLit(); for (const m of signs) { scene.remove(m); m.material.dispose(); m.geometry.dispose(); } signs = []; prints.clear();
+  W.resetLit(); for (const m of signs) { scene.remove(m); m.material.dispose(); m.geometry.dispose(); } signs = []; prints.clear(); dinner.level(1); for (const a of [...Object.values(girls), tyson]) a.raid = 0;
   U.snow.value = day.snow || 0; U.wet.value = day.wet || 0; falling.rain.visible = !!day.wet; falling.snow.visible = !!day.snow; prints.m.material.opacity = day.snow ? .5 : day.wet ? .22 : .1; snd.rain(day.wet || 0);
   for (const s of W.spots) { s.need = 0; s.found = 0; s.mail = null; } for (const g of Object.values(girls)) g.dog.group.visible = false; tyson.dog.group.visible = false; mons.dog.group.visible = false; cat.dog.group.visible = false; cat.mode = 'away'; bobby.dog.plaster.visible = false; for (const s of sausages) { s.on = 0; s.g.visible = false; } bobby.dog.group.visible = true;
   reach ||= flood([{ x: -20, z: -20 }]);
 }
 function begin() {
   const day = DAYS[G.day]; stage(day); const p = ringPoint(3, -4.3);
-  G = { mode: 'play', day: G.day, D: day, left: day.time, bladder: 100, love: 0, sniff: 0, camYaw: Math.PI / 2, marks: 0, perfect: 0, swoons: 0, hellos: 0, tug: 0, extra: 0, safe: 4, brain: 0, trail: null, mailT: 0, t: 0, hint: 0, bark: 0, tyT: 9, shakeT: 0 };
+  G = { mode: 'play', day: G.day, D: day, left: day.time, bladder: 100, love: 0, sniff: 0, camYaw: Math.PI / 2, marks: 0, perfect: 0, swoons: 0, hellos: 0, tug: 0, extra: 0, safe: 4, brain: 0, trail: null, mailT: 0, t: 0, hint: 0, bark: 0, tyT: 9, shakeT: 0, raid: [], food: 1 };
   Object.assign(bobby, { x: -23.4, z: -19.6, h: Math.PI / 2, sp: 0 }); push(bobby, .28);
   // tonight's letters: spread out, a mix of posts and trees
   const pool = [...W.spots].filter(s => Math.hypot(s.x - bobby.x, s.z - bobby.z) > 5).sort(() => Math.random() - .5), pickd = [], letters = [...MAIL].sort(() => Math.random() - .5);
@@ -273,9 +300,10 @@ function finish(won) {
   const times = n => n > 1 ? tr('{0} times', n) : tr(n ? 'Once' : 'Not once'), row = (a, b) => `<li>${tr(a)}<b>${b}</b></li>`, open2 = G.need.length - G.done;
   const buttons = go => `<div class="two"><button class="go" id="ok">${tr(go)}</button><button class="txt" id="home">${tr('Back to the start')}</button></div>`;
   $('sheet').innerHTML = won ? `<h2>${tr(last ? 'The whole street' : any(['Good boy', 'Message sent', 'What a nose']))}</h2><div class="paws">${[1, 2, 3].map(i => PAW.replace('CLS', i <= paws ? 'y' : '')).join('')}</div>
-    <p>${tr(last ? 'Five evenings, and there is not a post left in the neighbourhood that does not say Bobby. Dinner is served, and there is something extra in the bowl.' : 'Home before the food got cold. Every post says Bobby, and everybody will read it in the morning.')}</p>
+    <p>${tr(last ? 'Five evenings, and there is not a post left in the neighbourhood that does not say Bobby. Dinner is served, and there is something extra in the bowl.' : 'Home before the bowl was empty. Every post says Bobby, and everybody will read it in the morning.')}</p>
     <ul>${row('Everything answered', tr('{0} of {1}', G.need.length, G.need.length))}${row('Home with daylight to spare', tr(early > .4 ? 'Yes' : 'Only just'))}${row('Went soft at the knees', times(G.swoons))}${row('Stopped to say hi to Mons', times(G.hellos))}${row('Scratched by the Evil Cat', times(G.scratched))}${row('Perfect aim', G.perfect)}</ul>${buttons(next > 4 ? 'Weekend stroll' : 'On to ' + DAYS[next].name)}`
-    : `<h2>${tr('Dinner went cold')}</h2><p>${!open2 ? tr('Every message was answered, but you did not make it home to the bowl in time.') : open2 === 1 ? tr('The sun set with one message still unanswered.') : tr('The sun set with {0} messages still unanswered.', open2)} ${G.swoons > 1 ? tr('It may have something to do with the {0} times you stopped to gaze at someone.', G.swoons) : tr(G.swoons ? 'It may have something to do with the time you stopped to gaze at someone.' : G.hellos ? 'Mons sends his love. He thought it was a lovely evening.' : 'Follow the scent sooner, and run between the posts.')}</p>${buttons(`Try ${d.name} again`)}`;
+    : `<h2>${tr('Somebody ate your dinner')}</h2><p>${tr('{0} licked the bowl clean.', names(G.raid.filter(a => a.ate)))} ${!open2 ? tr('Every message was answered, but you did not make it home to the bowl in time.') : open2 === 1 ? tr('The sun set with one message still unanswered.') : tr('The sun set with {0} messages still unanswered.', open2)} ${G.swoons > 1 ? tr('It may have something to do with the {0} times you stopped to gaze at someone.', G.swoons) : tr(G.swoons ? 'It may have something to do with the time you stopped to gaze at someone.' : G.hellos ? 'Mons sends his love. He thought it was a lovely evening.' : 'Follow the scent sooner, and run between the posts.')}</p>${buttons(`Try ${d.name} again`)}`;
+  if (!won) { Object.assign(bobby, { x: W.home.x + .62, z: W.home.z + 1.05, h: -.35, sp: 0, turn: 0 }); push(bobby, .27); camPos.set(W.home.x, 1.5, W.home.z + 3.3); camAt.set(W.home.x, .4, W.home.z); } // home at last, to an empty bowl
   const D = G.day; $('ok').onclick = () => { G.day = won ? Math.min(D + 1, 5) : D; won ? intro() : begin(); }; $('home').onclick = () => title();
 }
 function pause() { if (G.mode === 'play') { G.mode = 'pause'; snd.mood.playing = false; $('sheet').innerHTML = `<h2>${tr('Sit. Stay.')}</h2><p>${tr('{0} is waiting for you.', tr(G.D.name))}</p><div class="two"><button class="go" id="ok">${tr('Carry on')}</button><button class="txt" id="again">${tr('Start the evening again')}</button><button class="txt" id="home">${tr('Back to the start')}</button></div>`; show('card'); $('ok').onclick = pause; $('again').onclick = begin; $('home').onclick = title; } else if (G.mode === 'pause') { G.mode = 'play'; snd.mood.playing = true; show(null); focusGame(); } }
@@ -298,9 +326,10 @@ if (matchMedia('(pointer:coarse)').matches) { const T = $('touch'); let id = nul
 
 function press(c) {
   if (G.smit) { const s = c === 'ArrowLeft' || c === 'KeyA' ? -1 : c === 'ArrowRight' || c === 'KeyD' ? 1 : 0; if (s && s !== G.smit.last) { G.smit.last = s; G.smit.n++; G.shakeT = .25; snd.play('tap'); } return; }
-  if (c === 'KeyB' && G.bark <= 0 && !G.mark && !G.spray) { const foe = catNear(9.5); G.bark = foe ? .27 : .9; G.barkT = .32; if (foe) scare(); snd.play('bark'); for (const g of G.girls) if (Math.hypot(g.x - bobby.x, g.z - bobby.z) < 26 && g.cool <= 0 && g.mode === 'walk') { g.path = route(flood([bobby]), g.x, g.z); g.call = 1; }
+  if (c === 'KeyB' && G.bark <= 0 && !G.mark && !G.spray) { const foe = catNear(9.5); G.bark = foe ? .27 : .9; G.barkT = .32; if (foe) scare(); snd.play('bark'); for (const g of G.girls) if (!g.raid && Math.hypot(g.x - bobby.x, g.z - bobby.z) < 26 && g.cool <= 0 && g.mode === 'walk') { g.path = route(flood([bobby]), g.x, g.z); g.call = 1; }
     if (monsNear(9) && mons.charmed <= 0) { mons.charmed = 4; if (!foe) { snd.play('mew'); toast('Mons is charmed', 'He takes barking as a compliment. Now run!'); } }
-    if (G.D.rival && Math.hypot(tyson.x - bobby.x, tyson.z - bobby.z) < 11) { tyson.mode = 'flee'; tyson.t = 13; const q = freeSpot(32, bobby.x, bobby.z); tyson.path = route(flood([q]), tyson.x, tyson.z); snd.play('yap'); toast('Off you go, Tyson'); } }
+    const thieves = G.raid.filter(a => a.flee <= 0 && Math.hypot(a.x - bobby.x, a.z - bobby.z) < 9); if (thieves.length) { thieves.forEach(shoo); snd.play('yap'); toast('Paws off my dinner!', 'They will be back, so hurry'); }
+    if (G.D.rival && !tyson.raid && Math.hypot(tyson.x - bobby.x, tyson.z - bobby.z) < 11) { tyson.mode = 'flee'; tyson.t = 13; const q = freeSpot(32, bobby.x, bobby.z); tyson.path = route(flood([q]), tyson.x, tyson.z); snd.play('yap'); toast('Off you go, Tyson'); } }
   if (c === 'KeyE' && !G.mark && !G.spray) catNear(3.6) ? startSpray() : startMark();
 }
 
@@ -328,11 +357,11 @@ function doMark(dt) {
 }
 function endMark(t, broken) {
   const m = G.mark, s = m.s; G.mark = null; bobby.st.lift = 0; if (t < .3 || broken) { if (m.decal) { scene.remove(m.decal); signs = signs.filter(q => q !== m.decal); } if (!broken) { toast('A dribble', 'Hold E a little longer'); snd.play('dud'); } return; }
-  const perfect = t > .66 && t < .88; W.setLit(s, 1); s.sign = m.decal; G.marks++; if (perfect) { G.perfect++; if (!G.D.free) G.left = Math.min(G.D.time, G.left + 6); }
+  const perfect = t > .66 && t < .88; W.setLit(s, 1); s.sign = m.decal; G.marks++; if (perfect) { G.perfect++; if (!G.D.free && !G.feast) G.left = Math.min(G.D.time, G.left + 6); }
   snd.play(perfect ? 'perfect' : 'good'); if (s.need && !G.D.free) mail('Bobby, field spaniel', any(REPLY), 3); $('mail').classList.toggle('on', s.need && !G.D.free); G.happy = 1.2;
   for (let i = 0; i < 26; i++) { const a = Math.random() * 6.3, R = rand(.2, s.type === 'tree' ? 1.8 : .4); p0.set(s.x + Math.cos(a) * R, s.type === 'tree' ? rand(3, 5.5) : rand(3.2, 3.8), s.z + Math.sin(a) * R); v0.set(Math.cos(a) * .4, rand(-.7, -.2), Math.sin(a) * .4); if (s.type === 'tree') bits.add(p0, v0, rand(2.5, 5), .13, -.12, COL.gold, 3); else glow.add(p0, v0, rand(1, 2), .2, 0, COL.trail, 0); }
   hudPosts(); const left = G.need.filter(q => !q.lit).length; if (!s.need) G.extra++;
-  if (!left && !G.homing) goHome(); else if (G.D.free) toast(perfect ? 'Perfect aim' : 'Signed'); else if (!s.need) toast(perfect ? 'Perfect aim' : 'Nice tree', 'But nobody had written here'); else toast(perfect ? 'Perfect aim' : any(['Signed', 'Answered', 'Delivered']), perfect ? 'Six more seconds of daylight' : left === 1 ? 'One left' : ['{0} to go', left]);
+  if (!left && !G.homing) goHome(); else if (G.D.free) toast(perfect ? 'Perfect aim' : 'Signed'); else if (!s.need) toast(perfect ? 'Perfect aim' : 'Nice tree', 'But nobody had written here'); else toast(perfect ? 'Perfect aim' : any(['Signed', 'Answered', 'Delivered']), perfect && !G.feast ? 'Six more seconds of daylight' : left === 1 ? 'One left' : ['{0} to go', left]);
   G.trail = null;
 }
 
@@ -358,6 +387,7 @@ function go(a, sp, h, dt) { a.sp = mix(a.sp, sp, ease(6, dt)); const d = angDiff
 function ladies(dt) {
   let worst = 0, who = null, pull = 0; const busy = G.brain > 0 || G.safe > 0;
   for (const g of G.girls) {
+    if (g.raid && G.smit?.g !== g) continue; // has other plans
     const dx = bobby.x - g.x, dz = bobby.z - g.z, d = Math.hypot(dx, dz), D = g.D; g.cool -= dt; const sees = d < D.range && g.cool <= 0 && clear(g.x, g.z, bobby.x, bobby.z, 1); g.st.lookX = 0;
     if (G.smit?.g === g) { go(g, 0, Math.atan2(dx, dz), dt); g.st = { wag: 1, happy: .8, lookY: .1 }; continue; }
     if (sees && !busy && !G.smit?.hi) {
@@ -377,7 +407,7 @@ function smitten(dt) {
   if (s.n >= 12 || s.t > 7) { G.smit = null; G.love = 0; G.safe = 5; G.shake = .7; snd.play('shake'); g.cool = s.hi ? 20 : 9; g.mode = 'walk'; const q = freeSpot(22, bobby.x, bobby.z); g.path = route(flood([q]), g.x, g.z).slice(1); if (s.hi) { g.idle = 2; g.post = null; } toast('Right. Work.'); }
 }
 function rival(dt) {
-  const a = tyson; a.t -= dt; a.st = { wag: .6 };
+  const a = tyson; if (a.raid) return; a.t -= dt; a.st = { wag: .6 };
   if (a.mode === 'flee') { if (!follow(a, 5.4, dt) || a.t < 0) { a.mode = 'idle'; a.t = 5; } return; }
   if (a.mode === 'write') { const s = a.goal; go(a, 0, a.wh, dt); a.st = { lift: a.side }; if (Math.random() < .5) { const n = V(a.x - s.x, 0, a.z - s.z).normalize(); p1.set(s.x + n.x * (s.r + .2), .25, s.z + n.z * (s.r + .2)); bits.add(p1, V(-n.x * 1.2, .8, -n.z * 1.2), .2, .02, -9, COL.pee, 2); } if (a.t < 0) { if (s.lit) { W.setLit(s, 0); if (s.sign) { scene.remove(s.sign); s.sign = null; } G.marks--; G.trail = null; hudPosts(); snd.play('yap'); toast('Tyson!', 'He has written over one of yours. Bark at him (B).'); } a.mode = 'idle'; a.t = 14; } return; }
   if (a.mode === 'go') { if (!a.goal.lit) { a.mode = 'idle'; a.t = 3; return; } const d = Math.hypot(a.goal.x - a.x, a.goal.z - a.z); if (d < 1.1 + a.goal.r) { a.mode = 'write'; a.t = 3.4; const nx = (a.x - a.goal.x) / d, nz = (a.z - a.goal.z) / d; a.wh = Math.atan2(nz, -nx); a.side = (Math.cos(a.wh) * -nx - Math.sin(a.wh) * -nz) > 0 ? 1 : -1; } else if (!follow(a, 2.7, dt)) { a.mode = 'idle'; a.t = 3; } return; }
@@ -452,7 +482,7 @@ function scare() { // one bark is nothing. Six is an argument.
   if (a.nerve <= 0) { catOff(any(['And stay out!', 'Told it', 'Loudest dog wins']), 'The cat has lost its nerve', 'scream'); mail('The cat at no. 4', any(['You have not heard the last of me. I was never here.', 'I was leaving anyway.', 'So much noise. So little style.']), 4); }
 }
 function scratched() {
-  const a = cat; a.won = 1; a.mode = 'smug'; G.scratched++; G.sore = 10; G.trail = null; if (G.mark) endMark(0, 1); G.spray = null; bobby.st.lift = 0; if (!G.D.free) G.left = Math.max(1, G.left - 8); G.shake = .8; G.ouch = 1; bobby.dog.plaster.visible = true; snd.play('scratch'); snd.play('yelp');
+  const a = cat; a.won = 1; a.mode = 'smug'; G.scratched++; G.sore = 10; G.trail = null; if (G.mark) endMark(0, 1); G.spray = null; bobby.st.lift = 0; if (!G.D.free) G.left = Math.max(Math.min(1, G.left), G.left - 8); G.shake = .8; G.ouch = 1; bobby.dog.plaster.visible = true; snd.play('scratch'); snd.play('yelp');
   toast('Ow! My snout!', G.D.free ? 'Nose out of order for ten seconds' : 'Eight seconds gone, and the nose is out of order'); a.t = 2.6; const q = freeSpot(10, bobby.x, bobby.z); a.path = route(flood([q]), a.x, a.z).slice(1);
   const n = bobby.dog.noseWorld(p1); for (let i = 0; i < 9; i++) bits.add(n, V(rand(-1, 1), rand(.6, 1.6), rand(-1, 1)), .7, .045, -3, COL.gold, 2);
 }
@@ -499,7 +529,9 @@ const camPos = V(0, 2, 0), camAt = V(), want = V(), at = V(); let cd = 3, ch = 1
 function camera(dt) {
   const b = bobby;
   if (G.mode === 'title' || G.mode === 'intro') { const t = U.time.value, w = innerWidth / innerHeight, a = b.h - .5 + (calm ? 0 : Math.sin(t * .13) * .22), d = w > 1.15 ? 2.25 : 3.1; want.set(b.x + Math.sin(a) * d, .5, b.z + Math.cos(a) * d); const rx = Math.cos(a), rz = -Math.sin(a), o = w > 1.15 ? .27 * d * Math.min(1.5, w) * .62 : .28; at.set(b.x - rx * o, .52 + (w > 1.15 ? 0 : .3), b.z - rz * o); camPos.copy(want); camAt.copy(at); cam.fov = 42; }
-  else if (G.mode === 'won' || G.mode === 'lost') { const a = b.h + .5 + (calm ? 0 : G.t * .12), d = 2.7; want.set(b.x + Math.sin(a) * d, .85, b.z + Math.cos(a) * d); avoid(want, b); const rx = Math.cos(a), rz = -Math.sin(a), o = innerWidth > 900 ? .85 : 0; at.set(b.x + rx * o * -1, .7, b.z + rz * o * -1); camPos.lerp(want, ease(2.5, dt)); camAt.lerp(at, ease(3, dt)); cam.fov = mix(cam.fov, 46, ease(2, dt)); }
+  else if (G.mode === 'lost') { // in through the gate: Bobby, the bowl, and whoever emptied it
+    const o = innerWidth > 900 ? .75 : 0; want.set(W.home.x - .1, 1.35, W.home.z + 3); at.set(W.home.x + .1 - o, .42, W.home.z + .2); camPos.lerp(want, ease(2.5, dt)); camAt.lerp(at, ease(3, dt)); cam.fov = 46; }
+  else if (G.mode === 'won') { const a = b.h + .5 + (calm ? 0 : G.t * .12), d = 2.7; want.set(b.x + Math.sin(a) * d, .85, b.z + Math.cos(a) * d); avoid(want, b); const rx = Math.cos(a), rz = -Math.sin(a), o = innerWidth > 900 ? .85 : 0; at.set(b.x + rx * o * -1, .7, b.z + rz * o * -1); camPos.lerp(want, ease(2.5, dt)); camAt.lerp(at, ease(3, dt)); cam.fov = mix(cam.fov, 46, ease(2, dt)); }
   else {
     const run = clamp((b.sp - 3.5) / 3), s = G.sniff; if (b.sp > .4 && !G.mark && !G.smit && !G.spray) { const d = angDiff(b.h, G.camYaw), back = Math.abs(d) > 2.5 ? .15 : 1; G.camYaw += d * ease(1.15 + run * .9, dt) * back; }
     let yaw = G.camYaw, D = mix(2.75, 3.35, run) - s * .85, H = mix(1.2, 1.3, run) - s * .42; const foe = G.smit?.g || (G.spray ? cat : null); if (G.mark || foe) { // step round to the side, where the action is
@@ -520,7 +552,7 @@ const pj = V(), toScreen = (x, y, z) => { pj.set(x, y, z).project(cam); return p
 const RINGL = 2 * Math.PI * 38; $('gold').style.strokeDasharray = `${RINGL * .22} ${RINGL}`; $('gold').setAttribute('transform', `rotate(${-90 + 360 * .66} 48 48)`);
 function hud(dt) {
   const d = G.D; $('lvl').setAttribute('y', 78 - G.bladder * .74); $('ttext').textContent = G.brain > 0 ? tr('Thinking about sausage') : G.bladder < 20 ? tr('Needs a drink') : '';
-  if (!d.free) { const k = 1 - G.left / d.time, a = Math.PI * (.06 + .94 * k); $('sun').setAttribute('cx', 60 - Math.cos(a) * 48); $('sun').setAttribute('cy', 46 - Math.sin(a) * 42); $('clock').classList.toggle('late', G.left < 25); $('ctext').textContent = G.left < 25 ? tr('{0} seconds', Math.ceil(G.left)) : tr(G.homing ? 'Home to dinner' : k > .6 ? 'Nearly dinner' : 'Until dinner'); }
+  if (!d.free) { const k = 1 - G.left / d.time, a = Math.PI * (.06 + .94 * k); $('sun').setAttribute('cx', 60 - Math.cos(a) * 48); $('sun').setAttribute('cy', 46 - Math.sin(a) * 42); $('clock').classList.toggle('late', G.left < 25); $('ctext').textContent = G.feast ? tr('{0}% of dinner left', Math.ceil(G.food * 100)) : G.left < 25 ? tr('{0} seconds', Math.ceil(G.left)) : tr(G.homing ? 'Home to dinner' : k > .6 ? 'Nearly dinner' : 'Until dinner'); }
   const L = $('love'); L.style.opacity = G.love > .04 ? 1 : 0; L.firstElementChild.firstChild.style.width = G.love * 100 + '%'; $('lname').textContent = G.smit ? tr('Left, right, left, right!') : G.lastWho ? tr('Get away from {0}', G.lastWho.D.name) : '';
   const cd2 = catDist(), hunt = cat.mode === 'prowl' || cat.mode === 'strike'; $('cat').style.opacity = hunt ? 1 : 0; if (hunt) { $('cat').firstElementChild.firstChild.style.width = clamp(cat.nerve) * 100 + '%'; const w = angDiff(Math.atan2(cat.x - bobby.x, cat.z - bobby.z), G.camYaw), where = Math.abs(w) < .7 ? 'ahead' : Math.abs(w) > 2.3 ? 'behind you' : w > 0 ? 'on your left' : 'on your right'; $('cname').textContent = tr(`Evil Cat, ${where}`); }
   const tip = $('tip'), ring = $('ring'); let text = '', p = null;
@@ -541,16 +573,17 @@ function frame(dt) {
   const t = U.time.value + dt; U.time.value = t; G.t += dt;
   if (G.mode === 'title' || G.mode === 'intro') { const c = t % 15; G.barkT = (G.barkT || 0) - dt; bobby.sp = 0; bobby.turn = 0; bobby.st = { wag: .55 + .4 * Math.sin(t * .4), happy: c > 8 && c < 13 ? 1 : .15, lookX: -.3 + Math.sin(t * .5) * .25, lookY: .02, shake: c > 6.4 && c < 7.2 ? 1 : 0, bark: G.barkT > 0 ? Math.abs(Math.sin(G.barkT * 17)) : 0 }; }
   if (G.mode === 'play') {
-    G.safe -= dt; G.brain -= dt; G.bark -= dt; G.barkT -= dt; G.happy = (G.happy || 0) - dt; G.shake = (G.shake || 0) - dt; if (!G.D.free && !G.over) G.left -= dt * (G.smit?.hi ? 2 : 1);
+    G.safe -= dt; G.brain -= dt; G.bark -= dt; G.barkT -= dt; G.happy = (G.happy || 0) - dt; G.shake = (G.shake || 0) - dt; if (!G.D.free && !G.over) G.left = Math.max(0, G.left - dt * (G.smit?.hi ? 2 : 1));
     if (G.smit) { G.sniff = mix(G.sniff, 0, ease(6, dt)); smitten(dt); } else if (G.mark) { G.sniff = mix(G.sniff, 0, ease(6, dt)); bobby.st = {}; doMark(dt); } else if (G.spray) { G.sniff = mix(G.sniff, 0, ease(6, dt)); doSpray(dt); } else if (G.fed) { G.sniff = 0; go(bobby, 0, Math.atan2(W.home.x - bobby.x, W.home.z - bobby.z), dt); bobby.st = { drink: 1, wag: 1 }; } else walkBobby(dt);
-    if (G.homing) homing(dt);
+    if (G.homing) homing(dt); raid(dt);
     G.sore -= dt; if (!G.over) { evilCat(dt); ladies(dt); admirer(dt); if (G.D.rival) rival(dt); } for (const s of sausages) if (s.on) { s.g.position.set(s.x, .24 + Math.sin(t * 2.5 + s.x) * .05, s.z); s.g.rotation.set(.25, t * 1.2, 0); }
-    snd.mood.love = G.smit ? (G.smit.hi ? .3 : 1) : G.love; snd.mood.hurry = G.left < 25 ? 1 : 0; if (G.left <= 25 && !G.called && !G.D.free) { G.called = 1; snd.play('whistle'); toast('Bobby! Dinner!', 'Twenty-five seconds'); }
+    snd.mood.love = G.smit ? (G.smit.hi ? .3 : 1) : G.love; snd.mood.hurry = G.left < 25 ? 1 : 0; if (G.left <= 25 && !G.called && !G.D.free) { G.called = 1; snd.play('whistle'); startRaid(); toast('Bobby! Dinner!', ['On the way to your bowl: {0}', names(G.raid)]); }
+    if (G.left <= 0 && !G.over) G.feast = 1;
     evening(G.D, G.D.free ? .35 + .35 * Math.sin(t * .02) : 1 - G.left / G.D.time);
     if (G.over && (G.over -= dt) <= 0) { G.over = 1; finish(true); }
-    if (G.mode === 'play' && G.left <= 0 && !G.over && !G.mark) finish(false);
-  } else if (G.mode === 'won') { bobby.sp = mix(bobby.sp, 0, ease(6, dt)); bobby.st = { sit: 1, happy: 1, wag: 1, lookX: .25, lookY: .15 }; G.sniff = 0; G.love = 0; } else if (G.mode === 'lost') { bobby.sp = 0; bobby.st = { sit: 1, wag: 0, lookY: -.5 }; G.love = 0; G.sniff = 0; }
-  if (G.mode !== 'pause') { place(bobby, dt); for (const g of [...Object.values(girls), tyson, cat, mons]) if (g.dog.group.visible) { if (G.mode !== 'play' || G.over) { g.sp = mix(g.sp, 0, ease(5, dt)); g.turn = 0; } const far = Math.hypot(g.x - cam.position.x, g.z - cam.position.z); g.dog.rig.visible = far < 60; if (far < 60) place(g, dt); } }
+    if (G.mode === 'play' && G.food <= 0 && !G.over && !G.mark) finish(false);
+  } else if (G.mode === 'won') { bobby.sp = mix(bobby.sp, 0, ease(6, dt)); bobby.st = { sit: 1, happy: 1, wag: 1, lookX: .25, lookY: .15 }; G.sniff = 0; G.love = 0; } else if (G.mode === 'lost') { bobby.sp = 0; bobby.st = { sit: 1, wag: 0, lookY: -.5 }; G.love = 0; G.sniff = 0; for (const a of G.raid) a.st = { happy: 1, wag: 1, sit: a.at }; }
+  if (G.mode !== 'pause') { place(bobby, dt); for (const g of [...Object.values(girls), tyson, cat, mons]) if (g.dog.group.visible) { if (G.mode !== 'play' || (G.over && !g.raid)) { g.sp = mix(g.sp, 0, ease(5, dt)); g.turn = 0; } const far = Math.hypot(g.x - cam.position.x, g.z - cam.position.z); g.dog.rig.visible = far < 60; if (far < 60) place(g, dt); } }
   U.dog.value.set(bobby.x, clamp(bobby.sp / 5), bobby.z); W.update(dt, t, bobby); camera(dt);
   // shadows follow the dog in whole texels so they never shimmer
   const e = 40 / 2048 * 4, sx = Math.round(bobby.x / e) * e, sz = Math.round(bobby.z / e) * e; sun.target.position.set(sx, 0, sz); sun.position.set(sx, 0, sz).addScaledVector(U.sunDir.value.y < .12 ? v0.copy(U.sunDir.value).setY(.12).normalize() : U.sunDir.value, 65);

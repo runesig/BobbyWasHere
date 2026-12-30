@@ -10,7 +10,7 @@ const NO = {
   // the week
   'Monday': 'Mandag', 'Tuesday': 'Tirsdag', 'Wednesday': 'Onsdag', 'Thursday': 'Torsdag', 'Friday': 'Fredag', 'Weekend': 'Helg',
   'Clear evening': 'Klar kveld', 'Pink clouds': 'Rosa skyer', 'Rain': 'Regn', 'Fog, and Tyson': 'Tåke, og Tyson', 'First snow': 'Første snø', 'No clock': 'Uten klokke',
-  'Five messages came in today, and every one of them needs an answer. When you are done, run home: dinner is in the bowl outside the red house where you start.': 'Det har kommet fem meldinger i dag, og alle må besvares. Når du er ferdig, løper du hjem: Middagen står i skåla utenfor det røde huset der du starter.',
+  'Five messages came in today, and every one of them needs an answer. When you are done, run home: dinner is in the bowl outside the red house where you start. Do not be late, or the other dogs will eat it.': 'Det har kommet fem meldinger i dag, og alle må besvares. Når du er ferdig, løper du hjem: Middagen står i skåla utenfor det røde huset der du starter. Ikke kom for sent, ellers spiser de andre hundene den opp.',
   'Hold Space to put your nose down and follow the golden scent. Hold E at the post, and let go in the pale part of the ring for a perfect aim.': 'Hold inne mellomrom for å senke snuta og følge det gylne sporet. Hold inne E ved stolpen, og slipp i det lyse feltet på ringen for perfekt sikte.',
   'And watch your snout. The Evil Cat from no. 4 is out. Bark and keep barking (B), or lift your leg at it (E), as long as there is something left in the tank.': 'Og pass på snuta. Den onde katten i nr. 4 er ute. Bjeff og fortsett å bjeffe (B), eller løft beinet mot den (E), så lenge det er noe igjen på tanken.',
   'Frida the dachshund is out as well. She is small, she is patient, and she will follow you.': 'Dachsen Frida er også ute. Hun er liten, hun er tålmodig, og hun kommer til å følge etter deg.',
@@ -65,7 +65,7 @@ const NO = {
   'Robot mower': 'Robotklipper', 'OBSTACLE: DOG. PLEASE REMOVE DOG.': 'HINDRING: HUND. VENNLIGST FJERN HUND.',
   'Sausage': 'Pølse', 'Cannot think about anything else for ten seconds': 'Klarer ikke å tenke på noe annet i ti sekunder',
   'Thinking about sausage': 'Tenker på pølse', 'Needs a drink': 'Må drikke litt', '{0} seconds': '{0} sekunder', 'Nearly dinner': 'Snart middag', 'Until dinner': 'Til middag',
-  'Left, right, left, right!': 'Venstre, høyre, venstre, høyre!', 'Get away from {0}': 'Kom deg vekk fra {0}', 'Bobby! Dinner!': 'Bobby! Middag!', 'Twenty-five seconds': 'Tjuefem sekunder',
+  'Left, right, left, right!': 'Venstre, høyre, venstre, høyre!', 'Get away from {0}': 'Kom deg vekk fra {0}', 'Bobby! Dinner!': 'Bobby! Middag!', 'On the way to your bowl: {0}': 'På vei til skåla di: {0}', 'and': 'og',
   'Hold': 'Hold inne', 'or hold': 'eller hold inne', 'just for fun': 'bare for moro', 'to sniff': 'for å snuse',
   // the Evil Cat
   'The Evil Cat!': 'Den onde katten!', 'It is after your snout again': 'Den er ute etter snuta di igjen', 'Bark and keep barking (B), or lift your leg at it (hold E)': 'Bjeff og fortsett å bjeffe (B), eller løft beinet mot den (hold inne E)',
@@ -78,7 +78,7 @@ const NO = {
   'Nose out of order': 'Snuta er ute av drift', '{0} more seconds': '{0} sekunder til',
   // Mons
   'Mons is choosing a collar': 'Mons velger halsbånd', 'Mons, cat': 'Mons, katt', 'Thinks he is one of the ladies. Thinks you are the one.': 'Tror han er en av damene. Tror du er den rette.',
-  'The grey cat with the white chest is only Mons. He is in love with you, and you do want to say hi. But he will talk until dinner is cold, so keep away.': 'Den grå katten med hvitt bryst er bare Mons. Han er forelsket i deg, og du har jo lyst til å si hei. Men han prater til middagen er kald, så hold deg unna.',
+  'The grey cat with the white chest is only Mons. He is in love with you, and you do want to say hi. But he will talk until somebody else has eaten your dinner, so keep away.': 'Den grå katten med hvitt bryst er bare Mons. Han er forelsket i deg, og du har jo lyst til å si hei. Men han prater til noen andre har spist opp middagen din, så hold deg unna.',
   'Oh, hi Mons!': 'Å, hei Mons!', 'Tap left and right to get away': 'Trykk venstre og høyre for å komme deg vekk', 'Time flies in his company. Tap left and right to get away': 'Tiden flyr i hans selskap. Trykk venstre og høyre for å komme deg vekk',
   'Mons is charmed': 'Mons er sjarmert', 'He takes barking as a compliment. Now run!': 'Han tar bjeffing som et kompliment. Løp!',
   'Hello, handsome. It is me, Miss Mons.': 'Hei, kjekken. Det er meg, frøken Mons.', 'I have washed my whiskers for you. All of them.': 'Jeg har vasket værhårene for deg. Alle sammen.',
@@ -90,14 +90,16 @@ const NO = {
   // dinner
   'All answered!': 'Alt er besvart!', 'Now run home. Dinner is in the bowl outside your house': 'Løp hjem! Middagen står i skåla utenfor huset ditt', 'Dinner!': 'Middag!', 'Home to dinner': 'Hjem til middag',
   'Every message was answered, but you did not make it home to the bowl in time.': 'Alle meldingene ble besvart, men du rakk ikke hjem til skåla i tide.',
+  'Your dinner!': 'Middagen din!', 'Somebody is eating it. Run home, and bark (B)!': 'Noen spiser den opp. Løp hjem, og bjeff (B)!', '{0}% of dinner left': '{0} % av middagen igjen',
+  'Paws off my dinner!': 'Labbene vekk fra middagen min!', 'They will be back, so hurry': 'De kommer tilbake, så skynd deg',
   // how it went
   'The whole street': 'Hele gata', 'Good boy': 'Flink gutt', 'Message sent': 'Melding sendt', 'What a nose': 'For en nese',
   'Five evenings, and there is not a post left in the neighbourhood that does not say Bobby. Dinner is served, and there is something extra in the bowl.': 'Fem kvelder, og det finnes ikke en stolpe igjen i nabolaget der det ikke står Bobby. Middagen er servert, og det ligger noe ekstra i skåla.',
-  'Home before the food got cold. Every post says Bobby, and everybody will read it in the morning.': 'Hjemme før maten ble kald. Det står Bobby på hver stolpe, og alle kommer til å lese det i morgen tidlig.',
+  'Home before the bowl was empty. Every post says Bobby, and everybody will read it in the morning.': 'Hjemme før skåla var tom. Det står Bobby på hver stolpe, og alle kommer til å lese det i morgen tidlig.',
   'Everything answered': 'Alt besvart', '{0} of {1}': '{0} av {1}', 'Home with daylight to spare': 'Hjemme i god tid', 'Yes': 'Ja', 'Only just': 'På hengende håret',
   'Went soft at the knees': 'Myk i knærne', 'Scratched by the Evil Cat': 'Klort av den onde katten', 'Not once': 'Ikke én gang', 'Once': 'Én gang', '{0} times': '{0} ganger',
   'Weekend stroll': 'Helgetur', 'On to Tuesday': 'Videre til tirsdag', 'On to Wednesday': 'Videre til onsdag', 'On to Thursday': 'Videre til torsdag', 'On to Friday': 'Videre til fredag', 'Back to the start': 'Tilbake til start',
-  'Dinner went cold': 'Middagen ble kald', 'The sun set with one message still unanswered.': 'Sola gikk ned med én melding ubesvart.', 'The sun set with {0} messages still unanswered.': 'Sola gikk ned med {0} meldinger ubesvart.',
+  'Somebody ate your dinner': 'Noen spiste opp middagen din', '{0} licked the bowl clean.': '{0} slikket skåla ren.', 'The sun set with one message still unanswered.': 'Sola gikk ned med én melding ubesvart.', 'The sun set with {0} messages still unanswered.': 'Sola gikk ned med {0} meldinger ubesvart.',
   'It may have something to do with the time you stopped to gaze at someone.': 'Det kan ha noe å gjøre med den gangen du stoppet for å beundre noen.', 'It may have something to do with the {0} times you stopped to gaze at someone.': 'Det kan ha noe å gjøre med de {0} gangene du stoppet for å beundre noen.',
   'Follow the scent sooner, and run between the posts.': 'Følg sporet tidligere, og løp mellom stolpene.',
   'Try Monday again': 'Prøv mandag igjen', 'Try Tuesday again': 'Prøv tirsdag igjen', 'Try Wednesday again': 'Prøv onsdag igjen', 'Try Thursday again': 'Prøv torsdag igjen', 'Try Friday again': 'Prøv fredag igjen',
